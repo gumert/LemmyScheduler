@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -565,10 +566,119 @@ func TestErrorsNeverContainSecrets(t *testing.T) {
 
 func TestUnimplementedEndpoints(t *testing.T) {
 	c := New(&fakeStore{}, nil)
-	if _, err := c.CreatePost(context.Background(), NewPost{}); !errors.Is(err, ErrNotImplemented) {
-		t.Fatal("CreatePost should be unimplemented")
-	}
 	if _, err := c.UploadImage(context.Background(), "image/png", nil); !errors.Is(err, ErrNotImplemented) {
 		t.Fatal("UploadImage should be unimplemented")
+	}
+}
+
+// postServer is a v4 instance whose POST /post replies with the given status and body.
+func postServer(t *testing.T, status int, header http.Header, body string, posts *atomic.Int32, got *[]byte) (Client, *lemmy, *fakeStore) {
+	t.Helper()
+	l := &lemmy{version: "1.0.0"}
+	mux := http.NewServeMux()
+	mux.Handle("/", l.handler())
+	mux.HandleFunc("POST /api/v4/post", func(w http.ResponseWriter, r *http.Request) {
+		posts.Add(1)
+		if r.Header.Get("Authorization") == "" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		*got, _ = io.ReadAll(r.Body)
+		for k, v := range header {
+			w.Header()[k] = v
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	store := &fakeStore{status: &lemmyaccount.Status{Account: lemmyaccount.Account{InstanceURL: srv.URL, Username: "me", Password: secretPassword}}}
+	return New(store, nil), l, store
+}
+
+func TestCreatePostSendsOnceAndParsesResult(t *testing.T) {
+	var posts atomic.Int32
+	var sent []byte
+	c, _, _ := postServer(t, 200, nil, `{"post_view":{"post":{"id":42,"ap_id":"https://lemmy.test/post/42"}}}`, &posts, &sent)
+	res, err := c.CreatePost(context.Background(), NewPost{Title: "T", CommunityID: 7, URL: "https://example.com", NSFW: true})
+	if err != nil || res != (PostResult{ID: 42, URL: "https://lemmy.test/post/42"}) {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	if posts.Load() != 1 {
+		t.Fatalf("posts = %d", posts.Load())
+	}
+	if string(sent) != `{"name":"T","community_id":7,"url":"https://example.com","nsfw":true}` {
+		t.Fatalf("body = %s", sent)
+	}
+}
+
+// SAFETY TEST: create-post sends exactly one request for every outcome and never retries.
+func TestCreatePostIsNeverRetried(t *testing.T) {
+	cases := map[string]struct {
+		status int
+		header http.Header
+		body   string
+		check  func(error) bool
+	}{
+		"unauthorized": {401, nil, `{"error":"not_logged_in"}`, func(err error) bool {
+			var e *APIError
+			return errors.As(err, &e) && e.Status == 401
+		}},
+		"client error": {400, nil, `{"error":"locked"}`, func(err error) bool {
+			var e *APIError
+			return errors.As(err, &e) && e.Code == "locked"
+		}},
+		"rate limited": {429, http.Header{"Retry-After": {"7200"}}, ``, func(err error) bool {
+			var e *RateLimitedError
+			return errors.As(err, &e) && e.RetryAfter == 2*time.Hour
+		}},
+		"server error": {503, nil, ``, func(err error) bool { return errors.Is(err, ErrUnreachable) }},
+		"not json":     {200, nil, `<html>`, func(err error) bool { return errors.Is(err, ErrInvalidResponse) }},
+		"no url":       {200, nil, `{"post_view":{"post":{"id":42}}}`, func(err error) bool { return errors.Is(err, ErrInvalidResponse) }},
+		"no id":        {200, nil, `{"post_view":{"post":{"ap_id":"https://lemmy.test/post/1"}}}`, func(err error) bool { return errors.Is(err, ErrInvalidResponse) }},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			var posts atomic.Int32
+			var sent []byte
+			c, _, _ := postServer(t, tc.status, tc.header, tc.body, &posts, &sent)
+			_, err := c.CreatePost(context.Background(), NewPost{Title: "T", CommunityID: 7})
+			if err == nil || !tc.check(err) {
+				t.Fatalf("err = %v", err)
+			}
+			if posts.Load() != 1 {
+				t.Fatalf("posts = %d, want exactly 1", posts.Load())
+			}
+		})
+	}
+}
+
+// SAFETY TEST: a create-post timeout is not retried.
+func TestCreatePostTimeoutIsNotRetried(t *testing.T) {
+	var posts atomic.Int32
+	l := &lemmy{version: "1.0.0"}
+	mux := http.NewServeMux()
+	mux.Handle("/", l.handler())
+	mux.HandleFunc("POST /api/v4/post", func(w http.ResponseWriter, r *http.Request) {
+		posts.Add(1)
+		_, _ = io.Copy(io.Discard, r.Body) // lets the server notice the client hanging up
+		<-r.Context().Done()
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	store := &fakeStore{status: &lemmyaccount.Status{Account: lemmyaccount.Account{InstanceURL: srv.URL, Username: "me", Password: secretPassword}}}
+	c := New(store, &http.Client{Timeout: 100 * time.Millisecond})
+	if _, err := c.CreatePost(context.Background(), NewPost{Title: "T", CommunityID: 7}); !errors.Is(err, ErrUnreachable) {
+		t.Fatalf("err = %v", err)
+	}
+	if posts.Load() != 1 {
+		t.Fatalf("posts = %d, want exactly 1", posts.Load())
+	}
+}
+
+func TestCreatePostWithoutAccount(t *testing.T) {
+	c := New(&fakeStore{}, nil)
+	if _, err := c.CreatePost(context.Background(), NewPost{}); !errors.Is(err, lemmyaccount.ErrNotConfigured) {
+		t.Fatalf("err = %v", err)
 	}
 }

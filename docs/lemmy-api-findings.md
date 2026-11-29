@@ -48,13 +48,29 @@ only the code, and only if it is lowercase letters, digits and underscores.
 | Unverified email, pending registration, banned or deleted account | an error code such as `email_not_verified` or `registration_application_is_pending`, or no `jwt` | `ErrAccountUnusable` | Unverified (exact codes) |
 | Unsupported instance | Both site endpoints are absent, or the reported version is unsupported for the selected API | `ErrUnsupportedVersion` | Tested with fake instances |
 | Unknown community | 404 or `couldnt_find_community` | `ErrCommunityNotFound` | Unverified |
-| Rate limiting | HTTP 429, possibly with `Retry-After` | `RateLimitedError` (delay parsed from `Retry-After` in seconds, else 0) | Unverified (headers) |
+| Rate limiting | HTTP 429, possibly with `Retry-After` | `RateLimitedError` (delay parsed from `Retry-After` in seconds, else 0) | Unverified. Lemmy 0.19's error type maps everything except an unknown row and a bad login to HTTP 400, so a rate-limit refusal may arrive as `400` with `rate_limit_error`. That is still `needs_review`; it just does not extend the pause beyond the one-hour floor. |
 | Expired or invalid token | HTTP 401, or code `not_logged_in` | re-login once, retry once | Unverified |
 | Timeout | none; the client gives up after 10 seconds | `ErrUnreachable` | By design |
 
-Handoffs 08b (publishing) and 10 (image upload) should record here how `POST /post` and
-`POST /image` report their errors, such as a locked community, a banned user, a rate limit and an
-oversized image.
+## Create post
+
+`POST /api/v3/post` and `POST /api/v4/post` take the same JSON for our purposes: `name` (the title),
+`community_id`, optional `url` and `body`, and `nsfw`, with the token in the `Authorization: Bearer`
+header ([v3 `CreatePost`](https://github.com/LemmyNet/lemmy/blob/0.19.12/crates/api_common/src/post.rs)).
+The response is `{"post_view": {"post": {"id": ..., "ap_id": ...}}}`. For a post created on the
+account's own instance `ap_id` is the post's page, `{instance}/post/{id}`, so the client returns it as
+the post URL and treats a response without a positive `id` and an http(s) `ap_id` as unconfirmed
+(`ErrInvalidResponse`, which the scheduler records as `needs_review`).
+
+Confirmed from source only (not yet observed on a real instance): the request and response shapes
+above. Unverified: the exact error codes for a locked or private community, a banned user, a missing
+permission, an oversized body or an unknown community; the `Retry-After` header on rate limiting;
+whether `ap_id` is the right link on a v4 instance. The v3 `CreatePost` has no request id or dedupe
+token, so a repeated request would create a second post: the client never retries it. A recent-posts
+search could hint that a `needs_review` post "probably already posted", but nothing resolves that
+automatically.
+
+`POST /image` behavior is still to be recorded by handoff 10.
 
 ## Native scheduling
 

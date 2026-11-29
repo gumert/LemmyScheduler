@@ -6,9 +6,6 @@ export default function Home() {
     <>
       <main>
         <h1>LemmyScheduler</h1>
-        <p className="banner" role="status">
-          Publishing isn&apos;t enabled yet: scheduled posts will not be sent to Lemmy.
-        </p>
         <Inbox />
       </main>
       <footer className="site-footer">

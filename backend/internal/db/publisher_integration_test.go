@@ -662,3 +662,65 @@ func TestPublisherRecoveryWithoutAccountPostgres(t *testing.T) {
 		t.Fatalf("recovery configured an account: %v", err)
 	}
 }
+
+func TestPublisherSchedulerQueriesPostgres(t *testing.T) {
+	ctx, _, pool := publisherTestDB(t)
+	publisher, err := AcquirePublisher(ctx, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer publisher.Close()
+	now := time.Date(2026, 3, 9, 16, 0, 0, 0, time.UTC)
+
+	if overdue, err := publisher.OverdueScheduled(ctx, now); err != nil || overdue.Count != 0 {
+		t.Fatalf("empty: %+v %v", overdue, err)
+	}
+	if _, ok, err := publisher.LastAttemptFinishedAt(ctx); err != nil || ok {
+		t.Fatalf("no attempts: ok=%t err=%v", ok, err)
+	}
+
+	// New York switched to daylight saving on 2026-03-08, so 10:00 local is 15:00Z before and 14:00Z after.
+	older := time.Date(2026, 3, 7, 15, 0, 0, 0, time.UTC)
+	newer := older.Add(2 * time.Hour)
+	later := time.Date(2026, 3, 12, 14, 0, 0, 0, time.UTC)
+	oldestID := insertSafetyPost(t, ctx, pool, "oldest", scheduledposts.StatusScheduled, &older, "")
+	newerID := insertSafetyPost(t, ctx, pool, "newer", scheduledposts.StatusScheduled, &newer, "")
+	pausedID := insertSafetyPost(t, ctx, pool, "paused", scheduledposts.StatusPaused, &newer, "")
+	laterID := insertSafetyPost(t, ctx, pool, "later", scheduledposts.StatusScheduled, &later, "")
+	earlier := older.Add(-time.Hour)
+	beforeID := insertSafetyPost(t, ctx, pool, "before", scheduledposts.StatusPaused, &earlier, "")
+	draftID := insertSafetyPost(t, ctx, pool, "draft", scheduledposts.StatusDraft, &newer, "")
+
+	overdue, err := publisher.OverdueScheduled(ctx, now)
+	if err != nil || overdue.Count != 2 || overdue.OldestID != oldestID || !overdue.OldestAt.Equal(older) {
+		t.Fatalf("overdue = %+v %v", overdue, err)
+	}
+
+	ids, err := publisher.ShiftSchedule(ctx, older, 3, "America/New_York")
+	if err != nil || len(ids) != 4 {
+		t.Fatalf("shifted %v: %v", ids, err)
+	}
+	want := map[int64]time.Time{
+		oldestID: time.Date(2026, 3, 10, 14, 0, 0, 0, time.UTC), // 10:00 local survives the DST change
+		newerID:  time.Date(2026, 3, 10, 16, 0, 0, 0, time.UTC),
+		pausedID: time.Date(2026, 3, 10, 16, 0, 0, 0, time.UTC),
+		laterID:  time.Date(2026, 3, 15, 14, 0, 0, 0, time.UTC),
+		beforeID: earlier, // before the missed post: untouched
+		draftID:  newer,   // not scheduled or paused: untouched
+	}
+	for id, at := range want {
+		var got time.Time
+		if err := pool.QueryRow(ctx, `SELECT scheduled_at FROM scheduled_posts WHERE id = $1`, id).Scan(&got); err != nil || !got.Equal(at) {
+			t.Errorf("post %d scheduled_at = %v (%v), want %v", id, got, err, at)
+		}
+	}
+
+	finished := now.Add(-time.Hour)
+	attemptID := insertStartedAttempt(t, ctx, pool, oldestID, "oldest", finished.Add(-time.Minute))
+	if _, err := pool.Exec(ctx, `UPDATE post_attempts SET outcome = 'needs_review', finished_at = $2, message = 'x' WHERE id = $1`, attemptID, finished); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok, err := publisher.LastAttemptFinishedAt(ctx); err != nil || !ok || !got.Equal(finished) {
+		t.Fatalf("last attempt = %v ok=%t err=%v", got, ok, err)
+	}
+}

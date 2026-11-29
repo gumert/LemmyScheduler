@@ -27,10 +27,16 @@ type LemmyClient interface {
 	Reset()
 }
 
+// Heartbeat reports when the scheduler loop last ticked.
+type Heartbeat interface {
+	Last() (time.Time, bool)
+}
+
 type LemmyAccountServer struct {
-	store  lemmyaccount.Store
-	client LemmyClient
-	now    func() time.Time
+	store     lemmyaccount.Store
+	client    LemmyClient
+	heartbeat Heartbeat
+	now       func() time.Time
 
 	mu         sync.Mutex
 	cache      []lemmyclient.Community
@@ -43,8 +49,8 @@ type LemmyAccountServer struct {
 
 var _ lemmyschedulerv1connect.LemmyAccountServiceHandler = (*LemmyAccountServer)(nil)
 
-func NewLemmyAccountServer(store lemmyaccount.Store, client LemmyClient) *LemmyAccountServer {
-	return &LemmyAccountServer{store: store, client: client, now: time.Now}
+func NewLemmyAccountServer(store lemmyaccount.Store, client LemmyClient, heartbeat Heartbeat) *LemmyAccountServer {
+	return &LemmyAccountServer{store: store, client: client, heartbeat: heartbeat, now: time.Now}
 }
 
 func (s *LemmyAccountServer) SetAccount(ctx context.Context, req *connect.Request[lemmyschedulerv1.SetAccountRequest]) (*connect.Response[lemmyschedulerv1.SetAccountResponse], error) {
@@ -72,20 +78,20 @@ func (s *LemmyAccountServer) SetAccount(ctx context.Context, req *connect.Reques
 	s.client.Reset()
 	s.resetCache()
 	return connect.NewResponse(&lemmyschedulerv1.SetAccountResponse{
-		Status: accountStatusToProto(lemmyaccount.Status{Account: account, LastLogin: result}),
+		Status: s.accountStatusToProto(lemmyaccount.Status{Account: account, LastLogin: result}),
 	}), nil
 }
 
 func (s *LemmyAccountServer) GetAccountStatus(ctx context.Context, _ *connect.Request[lemmyschedulerv1.GetAccountStatusRequest]) (*connect.Response[lemmyschedulerv1.GetAccountStatusResponse], error) {
 	status, err := s.store.Get(ctx)
 	if errors.Is(err, lemmyaccount.ErrNotConfigured) {
-		return connect.NewResponse(&lemmyschedulerv1.GetAccountStatusResponse{Status: &lemmyschedulerv1.AccountStatus{}}), nil
+		return connect.NewResponse(&lemmyschedulerv1.GetAccountStatusResponse{Status: s.withHeartbeat(&lemmyschedulerv1.AccountStatus{})}), nil
 	}
 	if err != nil {
 		log.Printf("lemmy account: get: %v", err)
 		return nil, connect.NewError(connect.CodeInternal, errors.New("could not read the account"))
 	}
-	return connect.NewResponse(&lemmyschedulerv1.GetAccountStatusResponse{Status: accountStatusToProto(status)}), nil
+	return connect.NewResponse(&lemmyschedulerv1.GetAccountStatusResponse{Status: s.accountStatusToProto(status)}), nil
 }
 
 func (s *LemmyAccountServer) ListCommunities(ctx context.Context, _ *connect.Request[lemmyschedulerv1.ListCommunitiesRequest]) (*connect.Response[lemmyschedulerv1.ListCommunitiesResponse], error) {
@@ -130,8 +136,8 @@ func (s *LemmyAccountServer) resetCache() {
 }
 
 // accountStatusToProto deliberately copies only the fields that are safe to return.
-func accountStatusToProto(status lemmyaccount.Status) *lemmyschedulerv1.AccountStatus {
-	return &lemmyschedulerv1.AccountStatus{
+func (s *LemmyAccountServer) accountStatusToProto(status lemmyaccount.Status) *lemmyschedulerv1.AccountStatus {
+	out := &lemmyschedulerv1.AccountStatus{
 		Configured:     true,
 		InstanceUrl:    status.Account.InstanceURL,
 		Username:       status.Account.Username,
@@ -139,6 +145,16 @@ func accountStatusToProto(status lemmyaccount.Status) *lemmyschedulerv1.AccountS
 		LastLoginError: status.LastLogin.Error,
 		LastLoginAt:    timestamppb.New(status.LastLogin.At),
 	}
+	return s.withHeartbeat(out)
+}
+
+func (s *LemmyAccountServer) withHeartbeat(status *lemmyschedulerv1.AccountStatus) *lemmyschedulerv1.AccountStatus {
+	if s.heartbeat != nil {
+		if tick, ok := s.heartbeat.Last(); ok {
+			status.LastSchedulerTickAt = timestamppb.New(tick)
+		}
+	}
+	return status
 }
 
 // lemmyError maps client errors to Connect errors with user-facing messages.

@@ -24,10 +24,41 @@ Migration 0005 makes URL and title image mutually exclusive and adds persistent 
 
 - The client lives in `backend/internal/lemmyclient`. It supports API v3 (Lemmy 0.19) and v4 (Lemmy 1.0+), uses only the standard library, never follows redirects, and gives every call a timeout.
 - Add an endpoint only when a handoff needs it. No generic wrapper and no generated client.
-- The session token is held in memory only. The client logs in lazily and, on a 401, logs in again once and retries once.
+- The session token is held in memory only. The client logs in lazily and, for GET calls, logs in again once and retries once on a 401. `CreatePost` never retries: a repeated request could post twice.
 - The single account is stored in the `lemmy_account` table behind `lemmyaccount.Store`. The password is stored in plain text by design and is write-only: no RPC, log line or error message contains it or a token.
 - Each account save increments its generation. Lazy login results update only the generation they started with, and transient failures do not clear a known authentication failure. The persistent queue pause is independent of credential replacement.
 - API findings are in [lemmy-api-findings.md](lemmy-api-findings.md).
+
+## Scheduler
+
+`backend/internal/scheduler` is one goroutine, started in `run()` after publisher ownership and recovery succeed. Every 30 seconds it reads the overdue `scheduled` posts and, for the oldest, applies these gates in order, all before `ClaimDue`:
+
+1. The account must be configured, not `auth_failed`, and not paused (`queue_paused_until`).
+2. Missed window: if the posting window has closed since the oldest overdue post fell due, the whole schedule (every `scheduled` or `paused` post at or after it) moves forward by the smallest whole number of days, counted in the window's zone, that puts it in the future. The shift is one statement, is logged as a warning, and the tick ends, so repeated misses collapse into one shift and a backlog never bursts. The default window is unrestricted and never closes.
+3. The current time must be inside the window (`POSTING_WINDOW_START`, `POSTING_WINDOW_END`, `POSTING_WINDOW_TZ`, wall clock in that zone).
+4. At least 10 minutes (`MinGap`) since the latest `post_attempts.finished_at`, read from the database so a restart cannot shorten it.
+
+Then it claims one post and publishes from the claimed row only: a post with images fails with "images are not published yet" (image upload is handoff 10), otherwise it resolves the community and sends exactly one create-post request. Only a response with a post id and URL is `posted`; every other outcome is `needs_review` with fixed, secret-free text, and a 429 extends the queue pause to `Retry-After`. Nothing is retried. The one tick interval also paces a backlog: posts drain no faster than one per gap, rounded up to the tick.
+
+Shutdown: cancelling the loop's stop context lets an in-flight attempt finish and be recorded. Losing publisher ownership cancels the attempt without recording it; the next owner's startup recovery marks it `needs_review`.
+
+`SCHEDULER_DRY_RUN=true` evaluates and logs every gate but performs no writes and no Lemmy calls, and reports community resolution as unknown.
+
+The loop records an in-memory heartbeat on every tick, returned as `last_scheduler_tick_at` in `GetAccountStatus`. It is not persisted, so after a restart it is unset until the loop ticks again.
+
+### Reading the scheduler
+
+For a human new to this code. Read in this order:
+
+1. [`scheduler.go`](../backend/internal/scheduler/scheduler.go): `Tick` is the whole decision flow, top to bottom, in the gate order above. `publish` is the only code that talks to Lemmy. `describe` turns errors into fixed, secret-free text.
+2. [`window.go`](../backend/internal/scheduler/window.go) and [`config.go`](../backend/internal/scheduler/config.go): the posting window and its environment variables. Pure functions, no I/O.
+3. [`db/scheduler.go`](../backend/internal/db/scheduler.go) and `db/publisher.go`: the queries behind `Store`. `ClaimDue` and `FinalizeAttempt` (08a) hold the claim-before-publish guarantee.
+4. [`lemmyclient/client.go`](../backend/internal/lemmyclient/client.go): `CreatePost` sends one request and never retries.
+5. [`cmd/server/main.go`](../backend/cmd/server/main.go): `run()` wires everything together and owns startup, recovery and shutdown.
+
+Who owns what: the scheduler decides, the store persists and enforces claims, the client talks HTTP, and `main.go` connects them. The scheduler never touches SQL or HTTP directly.
+
+Why the scheduler declares three small interfaces (`Store`, `Accounts`, `Lemmy`): they are the only seams where a test needs to inject a fault, such as a failure after the claim, a 429, or a cancel mid-request. A real Postgres or `httptest` server cannot do that on demand, and the safety tests depend on it. Elsewhere, prefer real dependencies (the Postgres tests gated on `TEST_DATABASE_URL`, `httptest` servers) and add an interface only when a test cannot otherwise force the case.
 
 ## Images
 

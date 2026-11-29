@@ -216,8 +216,10 @@ type AccountStatus struct {
 	// Empty when the last login succeeded.
 	LastLoginError string                 `protobuf:"bytes,5,opt,name=last_login_error,json=lastLoginError,proto3" json:"last_login_error,omitempty"`
 	LastLoginAt    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=last_login_at,json=lastLoginAt,proto3" json:"last_login_at,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Unset until the scheduler loop has ticked since the backend started.
+	LastSchedulerTickAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=last_scheduler_tick_at,json=lastSchedulerTickAt,proto3" json:"last_scheduler_tick_at,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *AccountStatus) Reset() {
@@ -288,6 +290,13 @@ func (x *AccountStatus) GetLastLoginError() string {
 func (x *AccountStatus) GetLastLoginAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.LastLoginAt
+	}
+	return nil
+}
+
+func (x *AccountStatus) GetLastSchedulerTickAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastSchedulerTickAt
 	}
 	return nil
 }
@@ -438,7 +447,7 @@ const file_lemmyscheduler_v1_lemmy_account_proto_rawDesc = "" +
 	"\x06status\x18\x01 \x01(\v2 .lemmyscheduler.v1.AccountStatusR\x06status\"\x19\n" +
 	"\x17GetAccountStatusRequest\"T\n" +
 	"\x18GetAccountStatusResponse\x128\n" +
-	"\x06status\x18\x01 \x01(\v2 .lemmyscheduler.v1.AccountStatusR\x06status\"\xfc\x01\n" +
+	"\x06status\x18\x01 \x01(\v2 .lemmyscheduler.v1.AccountStatusR\x06status\"\xcd\x02\n" +
 	"\rAccountStatus\x12\x1e\n" +
 	"\n" +
 	"configured\x18\x01 \x01(\bR\n" +
@@ -447,7 +456,8 @@ const file_lemmyscheduler_v1_lemmy_account_proto_rawDesc = "" +
 	"\busername\x18\x03 \x01(\tR\busername\x12\"\n" +
 	"\rlast_login_ok\x18\x04 \x01(\bR\vlastLoginOk\x12(\n" +
 	"\x10last_login_error\x18\x05 \x01(\tR\x0elastLoginError\x12>\n" +
-	"\rlast_login_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\vlastLoginAt\"\x18\n" +
+	"\rlast_login_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\vlastLoginAt\x12O\n" +
+	"\x16last_scheduler_tick_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x13lastSchedulerTickAt\"\x18\n" +
 	"\x16ListCommunitiesRequest\"Y\n" +
 	"\x17ListCommunitiesResponse\x12>\n" +
 	"\vcommunities\x18\x01 \x03(\v2\x1c.lemmyscheduler.v1.CommunityR\vcommunities\"5\n" +
@@ -489,18 +499,19 @@ var file_lemmyscheduler_v1_lemmy_account_proto_depIdxs = []int32{
 	4, // 0: lemmyscheduler.v1.SetAccountResponse.status:type_name -> lemmyscheduler.v1.AccountStatus
 	4, // 1: lemmyscheduler.v1.GetAccountStatusResponse.status:type_name -> lemmyscheduler.v1.AccountStatus
 	8, // 2: lemmyscheduler.v1.AccountStatus.last_login_at:type_name -> google.protobuf.Timestamp
-	7, // 3: lemmyscheduler.v1.ListCommunitiesResponse.communities:type_name -> lemmyscheduler.v1.Community
-	0, // 4: lemmyscheduler.v1.LemmyAccountService.SetAccount:input_type -> lemmyscheduler.v1.SetAccountRequest
-	2, // 5: lemmyscheduler.v1.LemmyAccountService.GetAccountStatus:input_type -> lemmyscheduler.v1.GetAccountStatusRequest
-	5, // 6: lemmyscheduler.v1.LemmyAccountService.ListCommunities:input_type -> lemmyscheduler.v1.ListCommunitiesRequest
-	1, // 7: lemmyscheduler.v1.LemmyAccountService.SetAccount:output_type -> lemmyscheduler.v1.SetAccountResponse
-	3, // 8: lemmyscheduler.v1.LemmyAccountService.GetAccountStatus:output_type -> lemmyscheduler.v1.GetAccountStatusResponse
-	6, // 9: lemmyscheduler.v1.LemmyAccountService.ListCommunities:output_type -> lemmyscheduler.v1.ListCommunitiesResponse
-	7, // [7:10] is the sub-list for method output_type
-	4, // [4:7] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	8, // 3: lemmyscheduler.v1.AccountStatus.last_scheduler_tick_at:type_name -> google.protobuf.Timestamp
+	7, // 4: lemmyscheduler.v1.ListCommunitiesResponse.communities:type_name -> lemmyscheduler.v1.Community
+	0, // 5: lemmyscheduler.v1.LemmyAccountService.SetAccount:input_type -> lemmyscheduler.v1.SetAccountRequest
+	2, // 6: lemmyscheduler.v1.LemmyAccountService.GetAccountStatus:input_type -> lemmyscheduler.v1.GetAccountStatusRequest
+	5, // 7: lemmyscheduler.v1.LemmyAccountService.ListCommunities:input_type -> lemmyscheduler.v1.ListCommunitiesRequest
+	1, // 8: lemmyscheduler.v1.LemmyAccountService.SetAccount:output_type -> lemmyscheduler.v1.SetAccountResponse
+	3, // 9: lemmyscheduler.v1.LemmyAccountService.GetAccountStatus:output_type -> lemmyscheduler.v1.GetAccountStatusResponse
+	6, // 10: lemmyscheduler.v1.LemmyAccountService.ListCommunities:output_type -> lemmyscheduler.v1.ListCommunitiesResponse
+	8, // [8:11] is the sub-list for method output_type
+	5, // [5:8] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_lemmyscheduler_v1_lemmy_account_proto_init() }

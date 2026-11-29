@@ -39,7 +39,7 @@ type Community struct {
 	Title string
 }
 
-// NewPost and PostResult are placeholders for CreatePost (handoff 08b).
+// NewPost is the content of a text or link post. URL and Body may be empty.
 type NewPost struct {
 	Title       string
 	CommunityID int64
@@ -48,14 +48,14 @@ type NewPost struct {
 	NSFW        bool
 }
 
+// PostResult identifies a created post. URL is the post's page on Lemmy.
 type PostResult struct {
 	ID  int64
 	URL string
 }
 
-// Client is everything the project needs from Lemmy. Only Validate,
-// FollowedCommunities, CommunityID and Reset are implemented in 07; the other
-// calls return ErrNotImplemented until their handoffs.
+// Client is everything the project needs from Lemmy. UploadImage returns
+// ErrNotImplemented until handoff 10.
 type Client interface {
 	// Validate checks that the instance runs Lemmy 0.19+ and that the account can
 	// log in. It never touches the cached token or the stored login result.
@@ -64,7 +64,9 @@ type Client interface {
 	FollowedCommunities(ctx context.Context) ([]Community, error)
 	// CommunityID resolves "name" or "name@instance" to a community id.
 	CommunityID(ctx context.Context, name string) (int64, error)
-	// CreatePost is implemented in handoff 08b.
+	// CreatePost sends exactly one create-post request. Unlike the GET calls it
+	// never logs in again and retries, because a retry could post twice. Any
+	// error means the outcome is unknown.
 	CreatePost(ctx context.Context, post NewPost) (PostResult, error)
 	// UploadImage is implemented in handoff 10.
 	UploadImage(ctx context.Context, contentType string, data []byte) (string, error)
@@ -115,8 +117,41 @@ func (c *httpClient) Reset() {
 	c.gen++
 }
 
-func (c *httpClient) CreatePost(context.Context, NewPost) (PostResult, error) {
-	return PostResult{}, ErrNotImplemented
+func (c *httpClient) CreatePost(ctx context.Context, post NewPost) (PostResult, error) {
+	status, err := c.store.Get(ctx)
+	if err != nil {
+		return PostResult{}, err
+	}
+	token, version, _, err := c.session(ctx, status.Account, status.AccountGeneration)
+	if err != nil {
+		return PostResult{}, err
+	}
+	body, err := json.Marshal(struct {
+		Name        string `json:"name"`
+		CommunityID int64  `json:"community_id"`
+		URL         string `json:"url,omitempty"`
+		Body        string `json:"body,omitempty"`
+		NSFW        bool   `json:"nsfw"`
+	}{post.Title, post.CommunityID, post.URL, post.Body, post.NSFW})
+	if err != nil {
+		return PostResult{}, ErrInvalidResponse
+	}
+	var res struct {
+		PostView struct {
+			Post struct {
+				ID   int64  `json:"id"`
+				APID string `json:"ap_id"`
+			} `json:"post"`
+		} `json:"post_view"`
+	}
+	if err := c.do(ctx, http.MethodPost, status.Account.InstanceURL, version, "/post", nil, token, body, &res); err != nil {
+		return PostResult{}, err
+	}
+	created := res.PostView.Post
+	if u, err := url.Parse(created.APID); created.ID <= 0 || err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" {
+		return PostResult{}, ErrInvalidResponse
+	}
+	return PostResult{ID: created.ID, URL: created.APID}, nil
 }
 
 func (c *httpClient) UploadImage(context.Context, string, []byte) (string, error) {
