@@ -73,7 +73,7 @@ func setReq(url, user, password string) *connect.Request[lemmyschedulerv1.SetAcc
 }
 
 func newAccountServer(store *fakeAccountStore, client *fakeLemmy) *LemmyAccountServer {
-	s := NewLemmyAccountServer(store, client)
+	s := NewLemmyAccountServer(store, client, nil)
 	s.now = func() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) }
 	return s
 }
@@ -212,6 +212,37 @@ func TestListCommunitiesErrors(t *testing.T) {
 		t.Errorf("unreachable: code = %v, want Unavailable", code(err))
 	}
 }
+
+func TestGetAccountStatusReportsSchedulerHeartbeat(t *testing.T) {
+	ctx := context.Background()
+	tick := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	beat := &fakeHeartbeat{}
+	s := NewLemmyAccountServer(&fakeAccountStore{}, &fakeLemmy{}, beat)
+	for _, tc := range []struct {
+		name string
+		want bool
+	}{{"before first tick", false}, {"after tick", true}} {
+		name, want := tc.name, tc.want
+		if want {
+			beat.at, beat.ok = tick, true
+		}
+		res, err := s.GetAccountStatus(ctx, connect.NewRequest(&lemmyschedulerv1.GetAccountStatusRequest{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := res.Msg.GetStatus().GetLastSchedulerTickAt()
+		if (got != nil) != want || (want && !got.AsTime().Equal(tick)) {
+			t.Fatalf("%s: tick = %v", name, got)
+		}
+	}
+}
+
+type fakeHeartbeat struct {
+	at time.Time
+	ok bool
+}
+
+func (h *fakeHeartbeat) Last() (time.Time, bool) { return h.at, h.ok }
 
 func TestGetAccountStatus(t *testing.T) {
 	ctx := context.Background()

@@ -19,6 +19,7 @@ import (
 	"github.com/gumert/LemmyScheduler/backend/internal/lemmyaccount"
 	"github.com/gumert/LemmyScheduler/backend/internal/lemmyclient"
 	"github.com/gumert/LemmyScheduler/backend/internal/scheduledposts"
+	"github.com/gumert/LemmyScheduler/backend/internal/scheduler"
 )
 
 // store is the part of the database connection the server manages. It is an
@@ -32,7 +33,7 @@ type store interface {
 }
 
 type publisher interface {
-	scheduledposts.SchedulerStore
+	scheduler.Store
 	RecoverInterrupted(context.Context, time.Time) ([]int64, error)
 	Check(context.Context) error
 	Lost() <-chan error
@@ -120,6 +121,10 @@ func run(ctx context.Context, addr string, getenv func(string) string, d deps) (
 	if err != nil {
 		return err
 	}
+	schedulerConfig, err := scheduler.ConfigFromEnv(getenv)
+	if err != nil {
+		return err
+	}
 	if err := d.migrate(ctx, dsn); err != nil {
 		return fmt.Errorf("migrate database: %w", err)
 	}
@@ -152,7 +157,8 @@ func run(ctx context.Context, addr string, getenv func(string) string, d deps) (
 		log.Printf("recovered %d interrupted post(s), ids=%v", len(recovered), recovered)
 	}
 
-	srv := newServer(addr, getenv, st.ScheduledPosts(), st.Images(), st.LemmyAccount())
+	heartbeat := &scheduler.Heartbeat{}
+	srv := newServer(addr, getenv, st.ScheduledPosts(), st.Images(), st.LemmyAccount(), heartbeat)
 
 	errCh := make(chan error, 1)
 	go func() {
@@ -185,10 +191,29 @@ func run(ctx context.Context, addr string, getenv func(string) string, d deps) (
 		<-monitorDone
 	}()
 
+	// stopScheduler lets an in-flight attempt finish and be recorded; abort
+	// cancels it, and is called when publisher ownership is lost. The
+	// scheduler is drained before the monitor stops and before ownership and the
+	// database are released (deferred calls run last to first).
+	stopCtx, stopScheduler := context.WithCancel(context.Background())
+	abortCtx, abort := context.WithCancel(context.Background())
+	schedulerDone := make(chan struct{})
+	go func() {
+		defer close(schedulerDone)
+		// A separate client from the API's; each re-logs in if the account changes.
+		scheduler.New(owner, st.LemmyAccount(), lemmyclient.New(st.LemmyAccount(), nil), schedulerConfig, heartbeat).Run(stopCtx, abortCtx)
+	}()
+	defer func() {
+		stopScheduler()
+		<-schedulerDone
+		abort()
+	}()
+
 	select {
 	case err := <-errCh:
 		return err
 	case err := <-owner.Lost():
+		abort()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if shutdownErr := srv.Shutdown(shutdownCtx); shutdownErr != nil {
@@ -217,10 +242,10 @@ func run(ctx context.Context, addr string, getenv func(string) string, d deps) (
 
 // newServer builds the HTTP server with explicit timeouts so slow or stalled
 // clients cannot hold connections open indefinitely.
-func newServer(addr string, getenv func(string) string, scheduledPostStore scheduledposts.Store, imageStore scheduledposts.ImageStore, accountStore lemmyaccount.Store) *http.Server {
+func newServer(addr string, getenv func(string) string, scheduledPostStore scheduledposts.Store, imageStore scheduledposts.ImageStore, accountStore lemmyaccount.Store, heartbeat api.Heartbeat) *http.Server {
 	return &http.Server{
 		Addr:              addr,
-		Handler:           newMux(getenv, scheduledPostStore, imageStore, accountStore),
+		Handler:           newMux(getenv, scheduledPostStore, imageStore, accountStore, heartbeat),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -230,7 +255,7 @@ func newServer(addr string, getenv func(string) string, scheduledPostStore sched
 
 // newMux registers every route the backend serves. Keeping this separate from
 // main lets tests exercise routing and method matching.
-func newMux(getenv func(string) string, scheduledPostStore scheduledposts.Store, imageStore scheduledposts.ImageStore, accountStore lemmyaccount.Store) *http.ServeMux {
+func newMux(getenv func(string) string, scheduledPostStore scheduledposts.Store, imageStore scheduledposts.ImageStore, accountStore lemmyaccount.Store, heartbeat api.Heartbeat) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthHandler)
 
@@ -238,7 +263,7 @@ func newMux(getenv func(string) string, scheduledPostStore scheduledposts.Store,
 	mux.Handle(path, api.CORS(api.CORSAllowedOrigin(getenv), handler))
 	path, handler = lemmyschedulerv1connect.NewScheduledPostServiceHandler(api.NewScheduledPostServer(scheduledPostStore))
 	mux.Handle(path, api.CORS(api.CORSAllowedOrigin(getenv), handler))
-	path, handler = lemmyschedulerv1connect.NewLemmyAccountServiceHandler(api.NewLemmyAccountServer(accountStore, lemmyclient.New(accountStore, nil)))
+	path, handler = lemmyschedulerv1connect.NewLemmyAccountServiceHandler(api.NewLemmyAccountServer(accountStore, lemmyclient.New(accountStore, nil), heartbeat))
 	mux.Handle(path, api.CORS(api.CORSAllowedOrigin(getenv), handler))
 	mux.Handle("/scheduled-posts/", api.CORS(api.CORSAllowedOrigin(getenv), api.NewImageServer(imageStore).Handler()))
 	return mux

@@ -122,6 +122,15 @@ type Store interface {
 	BulkUpdate(context.Context, BulkRequest) (BulkResult, error)
 }
 
+// Overdue summarizes scheduled posts whose time has passed. Count is zero when
+// there are none; otherwise OldestID and OldestAt identify the one ClaimDue
+// would take first.
+type Overdue struct {
+	Count    int
+	OldestID int64
+	OldestAt time.Time
+}
+
 // SchedulerStore exposes scheduler-only writes. Implementations must serialize
 // these operations through the process's publisher-ownership session.
 type SchedulerStore interface {

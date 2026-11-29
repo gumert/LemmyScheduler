@@ -43,6 +43,8 @@ message AccountStatus {
   // Empty when the last login succeeded.
   string last_login_error = 5;
   google.protobuf.Timestamp last_login_at = 6;
+  // Unset until the scheduler loop has ticked since the backend started.
+  google.protobuf.Timestamp last_scheduler_tick_at = 7;
 }
 
 message ListCommunitiesRequest {}

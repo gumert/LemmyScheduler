@@ -55,6 +55,15 @@ func (p fakePublisher) ClaimDue(context.Context, time.Time) (scheduledposts.Clai
 func (p fakePublisher) FinalizeAttempt(context.Context, scheduledposts.FinalizeAttempt) error {
 	return nil
 }
+func (p fakePublisher) OverdueScheduled(context.Context, time.Time) (scheduledposts.Overdue, error) {
+	return scheduledposts.Overdue{}, nil
+}
+func (p fakePublisher) LastAttemptFinishedAt(context.Context) (time.Time, bool, error) {
+	return time.Time{}, false, nil
+}
+func (p fakePublisher) ShiftSchedule(context.Context, time.Time, int, string) ([]int64, error) {
+	return nil, nil
+}
 func (p fakePublisher) RecoverInterrupted(context.Context, time.Time) ([]int64, error) {
 	p.f.calls = append(p.f.calls, "recover")
 	return nil, nil
