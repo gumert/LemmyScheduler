@@ -52,7 +52,7 @@ For a human new to this code. Read in this order:
 
 1. [`scheduler.go`](../backend/internal/scheduler/scheduler.go): `Tick` is the whole decision flow, top to bottom, in the gate order above. `publish` is the only code that talks to Lemmy. `describe` turns errors into fixed, secret-free text.
 2. [`window.go`](../backend/internal/scheduler/window.go) and [`config.go`](../backend/internal/scheduler/config.go): the posting window and its environment variables. Pure functions, no I/O.
-3. [`db/scheduler.go`](../backend/internal/db/scheduler.go) and `db/publisher.go`: the queries behind `Store`. `ClaimDue` and `FinalizeAttempt` hold the claim-before-publish guarantee.
+3. [`db/publisher_queries.go`](../backend/internal/db/publisher_queries.go) and `db/publisher.go`: the queries behind `Store`. `ClaimDue` and `FinalizeAttempt` hold the claim-before-publish guarantee.
 4. [`lemmyclient/client.go`](../backend/internal/lemmyclient/client.go): `CreatePost` sends one request and never retries.
 5. [`cmd/server/main.go`](../backend/cmd/server/main.go): `run()` wires everything together and owns startup, recovery and shutdown.
 
