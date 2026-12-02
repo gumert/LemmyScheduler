@@ -26,7 +26,7 @@ var (
 	ErrInvalidResponse = errors.New("the instance returned an unexpected response")
 	// ErrCommunityNotFound means the instance does not know the community.
 	ErrCommunityNotFound = errors.New("community not found")
-	// ErrNotImplemented marks endpoints that a later handoff implements.
+	// ErrNotImplemented marks endpoints that are not implemented yet.
 	ErrNotImplemented = errors.New("not implemented")
 )
 

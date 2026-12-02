@@ -14,7 +14,7 @@ A post moves through `draft`, `scheduled`, `paused`, `posting`, `posted`, `needs
 
 Scheduler-owned posts are read-only to users except through explicit recovery actions. The rules live in `backend/internal/scheduledposts` (`CanEdit`, `CanDelete`, `CanTransition`, and the bulk eligibility helpers). The frontend mirrors them in `frontend/src/status.ts`; the server is authoritative.
 
-Database statements that change user-facing rows carry a status guard (`WHERE status IN (...)`), so a row the scheduler is claiming can't be changed or deleted by a concurrent user request. See [the 08a handoff](../.handoffs/08a-scheduler-safety-foundation.md).
+Database statements that change user-facing rows carry a status guard (`WHERE status IN (...)`), so a row the scheduler is claiming can't be changed or deleted by a concurrent user request.
 
 The backend holds a session-level PostgreSQL advisory lock on a dedicated connection before recovery or serving. Recovery changes every `posting` row to `needs_review`, closes its open attempt, and pauses the queue in one transaction. Claims and finalization use the same lock-holding connection; a lost connection stops the server rather than reconnecting as owner. Claims create one `started` `post_attempts` audit row before any publish-time work. Failure or interruption is never automatically retried.
 
@@ -23,7 +23,7 @@ Migration 0005 makes URL and title image mutually exclusive and adds persistent 
 ## Lemmy client and account
 
 - The client lives in `backend/internal/lemmyclient`. It supports API v3 (Lemmy 0.19) and v4 (Lemmy 1.0+), uses only the standard library, never follows redirects, and gives every call a timeout.
-- Add an endpoint only when a handoff needs it. No generic wrapper and no generated client.
+- Add an endpoint only when a feature needs it. No generic wrapper and no generated client.
 - The session token is held in memory only. The client logs in lazily and, for GET calls, logs in again once and retries once on a 401. `CreatePost` never retries: a repeated request could post twice.
 - The single account is stored in the `lemmy_account` table behind `lemmyaccount.Store`. The password is stored in plain text by design and is write-only: no RPC, log line or error message contains it or a token.
 - Each account save increments its generation. Lazy login results update only the generation they started with, and transient failures do not clear a known authentication failure. The persistent queue pause is independent of credential replacement.
@@ -38,7 +38,7 @@ Migration 0005 makes URL and title image mutually exclusive and adds persistent 
 3. The current time must be inside the window (`POSTING_WINDOW_START`, `POSTING_WINDOW_END`, `POSTING_WINDOW_TZ`, wall clock in that zone).
 4. At least 10 minutes (`MinGap`) since the latest `post_attempts.finished_at`, read from the database so a restart cannot shorten it.
 
-Then it claims one post and publishes from the claimed row only: a post with images fails with "images are not published yet" (image upload is handoff 10), otherwise it resolves the community and sends exactly one create-post request. Only a response with a post id and URL is `posted`; every other outcome is `needs_review` with fixed, secret-free text, and a 429 extends the queue pause to `Retry-After`. Nothing is retried. The one tick interval also paces a backlog: posts drain no faster than one per gap, rounded up to the tick.
+Then it claims one post and publishes from the claimed row only: a post with images fails with "images are not published yet" (image upload to Lemmy is not implemented yet), otherwise it resolves the community and sends exactly one create-post request. Only a response with a post id and URL is `posted`; every other outcome is `needs_review` with fixed, secret-free text, and a 429 extends the queue pause to `Retry-After`. Nothing is retried. The one tick interval also paces a backlog: posts drain no faster than one per gap, rounded up to the tick.
 
 Shutdown: cancelling the loop's stop context lets an in-flight attempt finish and be recorded. Losing publisher ownership cancels the attempt without recording it; the next owner's startup recovery marks it `needs_review`.
 
@@ -52,7 +52,7 @@ For a human new to this code. Read in this order:
 
 1. [`scheduler.go`](../backend/internal/scheduler/scheduler.go): `Tick` is the whole decision flow, top to bottom, in the gate order above. `publish` is the only code that talks to Lemmy. `describe` turns errors into fixed, secret-free text.
 2. [`window.go`](../backend/internal/scheduler/window.go) and [`config.go`](../backend/internal/scheduler/config.go): the posting window and its environment variables. Pure functions, no I/O.
-3. [`db/scheduler.go`](../backend/internal/db/scheduler.go) and `db/publisher.go`: the queries behind `Store`. `ClaimDue` and `FinalizeAttempt` (08a) hold the claim-before-publish guarantee.
+3. [`db/scheduler.go`](../backend/internal/db/scheduler.go) and `db/publisher.go`: the queries behind `Store`. `ClaimDue` and `FinalizeAttempt` hold the claim-before-publish guarantee.
 4. [`lemmyclient/client.go`](../backend/internal/lemmyclient/client.go): `CreatePost` sends one request and never retries.
 5. [`cmd/server/main.go`](../backend/cmd/server/main.go): `run()` wires everything together and owns startup, recovery and shutdown.
 
