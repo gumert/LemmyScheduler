@@ -3,8 +3,8 @@
 Status of each finding is marked **Confirmed** (from the generated types in
 [lemmy-js-client](https://github.com/LemmyNet/lemmy-js-client), which are produced from the
 Lemmy server source) or **Unverified** (expected from Lemmy's behavior, but not yet observed on a
-real instance). Verify the unverified rows against real instances before 08b and 10
-depend on them, then update this file.
+real instance). Verify an unverified row against a real instance before depending on it,
+then update this file.
 
 ## Shapes used by the client
 
@@ -70,7 +70,7 @@ token, so a repeated request would create a second post: the client never retrie
 search could hint that a `needs_review` post "probably already posted", but nothing resolves that
 automatically.
 
-`POST /image` behavior is still to be recorded by handoff 10.
+`POST /image` behavior is still to be recorded; image upload to Lemmy is not implemented yet.
 
 ## Native scheduling
 

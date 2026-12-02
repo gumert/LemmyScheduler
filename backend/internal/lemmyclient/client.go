@@ -55,7 +55,7 @@ type PostResult struct {
 }
 
 // Client is everything the project needs from Lemmy. UploadImage returns
-// ErrNotImplemented until handoff 10.
+// ErrNotImplemented until image upload is built.
 type Client interface {
 	// Validate checks that the instance runs Lemmy 0.19+ and that the account can
 	// log in. It never touches the cached token or the stored login result.
@@ -68,7 +68,7 @@ type Client interface {
 	// never logs in again and retries, because a retry could post twice. Any
 	// error means the outcome is unknown.
 	CreatePost(ctx context.Context, post NewPost) (PostResult, error)
-	// UploadImage is implemented in handoff 10.
+	// UploadImage is not implemented yet.
 	UploadImage(ctx context.Context, contentType string, data []byte) (string, error)
 	// Reset drops the cached token so the next call logs in again.
 	Reset()
