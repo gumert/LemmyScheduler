@@ -3,7 +3,6 @@ import { createConnectTransport } from "@connectrpc/connect-web";
 
 import { describeImageStatus } from "../errors";
 import { LemmyAccountService } from "../gen/lemmyscheduler/v1/lemmy_account_pb";
-import { PingService } from "../gen/lemmyscheduler/v1/ping_pb";
 import { ScheduledPostService } from "../gen/lemmyscheduler/v1/scheduled_post_pb";
 
 // NEXT_PUBLIC_* values are inlined at build time, so a production build needs
@@ -14,7 +13,6 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 // clients below and never construct URLs themselves.
 const transport = createConnectTransport({ baseUrl: API_URL });
 
-export const pingClient = createClient(PingService, transport);
 export const scheduledPostClient = createClient(ScheduledPostService, transport);
 export const lemmyAccountClient = createClient(LemmyAccountService, transport);
 
