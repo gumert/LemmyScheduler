@@ -61,7 +61,7 @@ They run fast local checks on each commit and refuse commits to `main`. See [doc
 ## Generating the API
 
 The API is declared in protobuf under `proto/` and served with
-[Connect](https://connectrpc.com). Generated Go (`backend/internal/gen`) and
+[Connect](https://connectrpc.com). Generated Go (`backend/gen`) and
 TypeScript (`frontend/src/gen`) code is committed. After changing a `.proto`
 file, run `just generate` and commit the result. `just check` (and the
 pre-commit hook) runs `just proto-lint` and `just generate-check`, which fail if

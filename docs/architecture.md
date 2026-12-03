@@ -2,6 +2,21 @@
 
 Implementation details that [AGENTS.md](../AGENTS.md) deliberately leaves out. The rules and invariants stay in AGENTS.md; this file explains how they are realized. Update it when the implementation changes.
 
+## Backend layout
+
+Packages sit directly under `backend/`; there is no `internal/` directory because this is a single-module application that nothing else imports.
+
+| Path | Role |
+|---|---|
+| `cmd/server` | Process entry point: wiring, startup, recovery, shutdown. |
+| `api` | Connect-RPC services (`*_service.go`) and plain HTTP handlers (`*_handler.go`). |
+| `db` | PostgreSQL access: `*_store.go` per entity, plus `publisher*.go` for the scheduler-owned connection. |
+| `scheduledposts`, `lemmyaccount` | Domain types, rules and store interfaces. No I/O. |
+| `scheduler` | The poll loop and its gates. |
+| `lemmyclient` | Lemmy HTTP client. |
+| `gen` | Generated protobuf and Connect code. |
+| `migrations` | Embedded SQL migrations. |
+
 ## Post states
 
 A post moves through `draft`, `scheduled`, `paused`, `posting`, `posted`, `needs_review`, `failed`.
@@ -12,7 +27,7 @@ A post moves through `draft`, `scheduled`, `paused`, `posting`, `posted`, `needs
 | `posting` | scheduler | no | no |
 | `posted`, `needs_review`, `failed` | scheduler | no | yes |
 
-Scheduler-owned posts are read-only to users except through explicit recovery actions. The rules live in `backend/internal/scheduledposts` (`CanEdit`, `CanDelete`, `CanTransition`, and the bulk eligibility helpers). The frontend mirrors them in `frontend/src/status.ts`; the server is authoritative.
+Scheduler-owned posts are read-only to users except through explicit recovery actions. The rules live in `backend/scheduledposts` (`CanEdit`, `CanDelete`, `CanTransition`, and the bulk eligibility helpers). The frontend mirrors them in `frontend/src/status.ts`; the server is authoritative.
 
 Database statements that change user-facing rows carry a status guard (`WHERE status IN (...)`), so a row the scheduler is claiming can't be changed or deleted by a concurrent user request.
 
@@ -22,7 +37,7 @@ Migration 0005 makes URL and title image mutually exclusive and adds persistent 
 
 ## Lemmy client and account
 
-- The client lives in `backend/internal/lemmyclient`. It supports API v3 (Lemmy 0.19) and v4 (Lemmy 1.0+), uses only the standard library, never follows redirects, and gives every call a timeout.
+- The client lives in `backend/lemmyclient`. It supports API v3 (Lemmy 0.19) and v4 (Lemmy 1.0+), uses only the standard library, never follows redirects, and gives every call a timeout.
 - Add an endpoint only when a feature needs it. No generic wrapper and no generated client.
 - The session token is held in memory only. The client logs in lazily and, for GET calls, logs in again once and retries once on a 401. `CreatePost` never retries: a repeated request could post twice.
 - The single account is stored in the `lemmy_account` table behind `lemmyaccount.Store`. The password is stored in plain text by design and is write-only: no RPC, log line or error message contains it or a token.
@@ -31,7 +46,7 @@ Migration 0005 makes URL and title image mutually exclusive and adds persistent 
 
 ## Scheduler
 
-`backend/internal/scheduler` is one goroutine, started in `run()` after publisher ownership and recovery succeed. Every 30 seconds it reads the overdue `scheduled` posts and, for the oldest, applies these gates in order, all before `ClaimDue`:
+`backend/scheduler` is one goroutine, started in `run()` after publisher ownership and recovery succeed. Every 30 seconds it reads the overdue `scheduled` posts and, for the oldest, applies these gates in order, all before `ClaimDue`:
 
 1. The account must be configured, not `auth_failed`, and not paused (`queue_paused_until`).
 2. Missed window: if the posting window has closed since the oldest overdue post fell due, the whole schedule (every `scheduled` or `paused` post at or after it) moves forward by the smallest whole number of days, counted in the window's zone, that puts it in the future. The shift is one statement, is logged as a warning, and the tick ends, so repeated misses collapse into one shift and a backlog never bursts. The default window is unrestricted and never closes.
@@ -50,10 +65,10 @@ The loop records an in-memory heartbeat on every tick, returned as `last_schedul
 
 For a human new to this code. Read in this order:
 
-1. [`scheduler.go`](../backend/internal/scheduler/scheduler.go): `Tick` is the whole decision flow, top to bottom, in the gate order above. `publish` is the only code that talks to Lemmy. `describe` turns errors into fixed, secret-free text.
-2. [`window.go`](../backend/internal/scheduler/window.go) and [`config.go`](../backend/internal/scheduler/config.go): the posting window and its environment variables. Pure functions, no I/O.
-3. [`db/publisher_queries.go`](../backend/internal/db/publisher_queries.go) and `db/publisher.go`: the queries behind `Store`. `ClaimDue` and `FinalizeAttempt` hold the claim-before-publish guarantee.
-4. [`lemmyclient/client.go`](../backend/internal/lemmyclient/client.go): `CreatePost` sends one request and never retries.
+1. [`scheduler.go`](../backend/scheduler/scheduler.go): `Tick` is the whole decision flow, top to bottom, in the gate order above. `publish` is the only code that talks to Lemmy. `describe` turns errors into fixed, secret-free text.
+2. [`window.go`](../backend/scheduler/window.go) and [`config.go`](../backend/scheduler/config.go): the posting window and its environment variables. Pure functions, no I/O.
+3. [`db/publisher_queries.go`](../backend/db/publisher_queries.go) and `db/publisher.go`: the queries behind `Store`. `ClaimDue` and `FinalizeAttempt` hold the claim-before-publish guarantee.
+4. [`lemmyclient/client.go`](../backend/lemmyclient/client.go): `CreatePost` sends one request and never retries.
 5. [`cmd/server/main.go`](../backend/cmd/server/main.go): `run()` wires everything together and owns startup, recovery and shutdown.
 
 Who owns what: the scheduler decides, the store persists and enforces claims, the client talks HTTP, and `main.go` connects them. The scheduler never touches SQL or HTTP directly.
@@ -66,7 +81,7 @@ User-uploaded images are stored as `bytea` in their own table, capped in size, a
 
 ## API and generated code
 
-The API is declared in protobuf under `proto/` and served with Connect-RPC. Generated Go (`backend/internal/gen`) and TypeScript (`frontend/src/gen`) code is committed and produced by `just generate`; `just generate-check` fails on drift.
+The API is declared in protobuf under `proto/` and served with Connect-RPC. Generated Go (`backend/gen`) and TypeScript (`frontend/src/gen`) code is committed and produced by `just generate`; `just generate-check` fails on drift.
 
 ## Database
 

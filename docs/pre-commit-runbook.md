@@ -53,7 +53,7 @@ On every `git commit`, the hooks in
   needs ports 8080 and 3000 free, so stop any running `tilt up` first.
 - `just generate-check` regenerates the API code from `proto/` into a
   temporary directory and fails if it differs from the committed
-  `backend/internal/gen` and `frontend/src/gen`. Generated code is committed,
+  `backend/gen` and `frontend/src/gen`. Generated code is committed,
   so a hand edit, a stray file, or a `.proto` change without regenerating would
   otherwise go unnoticed and make the Go and TypeScript sides disagree with the
   API definition. It compares with `diff -r` rather than `git diff` so

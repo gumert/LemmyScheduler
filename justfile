@@ -25,7 +25,7 @@ generate-check:
     trap 'rm -rf "$tmp"' EXIT
     buf generate --output "$tmp"
     status=0
-    for dir in backend/internal/gen frontend/src/gen; do
+    for dir in backend/gen frontend/src/gen; do
         mkdir -p "$tmp/$dir"
         diff -r "$tmp/$dir" "$dir" || status=1
     done
@@ -114,7 +114,7 @@ test-db:
         echo "TEST_DATABASE_URL must be set to run PostgreSQL integration tests." >&2
         exit 1
     fi
-    go -C backend test ./internal/db -run 'Postgres$' -count=1
+    go -C backend test ./db -run 'Postgres$' -count=1
 
 build:
     go -C backend build -o /dev/null ./...
