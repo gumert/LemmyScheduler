@@ -259,9 +259,7 @@ func newMux(getenv func(string) string, scheduledPostStore scheduledposts.Store,
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthHandler)
 
-	path, handler := lemmyschedulerv1connect.NewPingServiceHandler(api.PingServer{})
-	mux.Handle(path, api.CORS(api.CORSAllowedOrigin(getenv), handler))
-	path, handler = lemmyschedulerv1connect.NewScheduledPostServiceHandler(api.NewScheduledPostServer(scheduledPostStore))
+	path, handler := lemmyschedulerv1connect.NewScheduledPostServiceHandler(api.NewScheduledPostServer(scheduledPostStore))
 	mux.Handle(path, api.CORS(api.CORSAllowedOrigin(getenv), handler))
 	path, handler = lemmyschedulerv1connect.NewLemmyAccountServiceHandler(api.NewLemmyAccountServer(accountStore, lemmyclient.New(accountStore, nil), heartbeat))
 	mux.Handle(path, api.CORS(api.CORSAllowedOrigin(getenv), handler))

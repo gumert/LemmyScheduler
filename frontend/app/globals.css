@@ -51,18 +51,6 @@ a {
   font-size: 0.9rem;
 }
 
-.site-footer {
-  max-width: 52rem;
-  margin: auto;
-  padding: 0 2rem 2rem;
-  font-size: 0.8rem;
-}
-
-.site-footer p {
-  font-size: 0.8rem;
-  color: #a1a1aa;
-}
-
 .banner {
   background: #3b2f0b;
   border: 1px solid #b58900;

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const pingPath = "/lemmyscheduler.v1.PingService/Ping"
+const rpcPath = "/lemmyscheduler.v1.LemmyAccountService/GetAccountStatus"
 
 func TestCORSAllowedOriginDefaultsWhenUnset(t *testing.T) {
 	got := CORSAllowedOrigin(func(string) string { return "" })
@@ -40,7 +40,7 @@ func newTestHandler() (http.Handler, *bool) {
 }
 
 func preflight(origin string) *http.Request {
-	req := httptest.NewRequest(http.MethodOptions, pingPath, nil)
+	req := httptest.NewRequest(http.MethodOptions, rpcPath, nil)
 	if origin != "" {
 		req.Header.Set("Origin", origin)
 	}
@@ -122,7 +122,7 @@ func TestCORSNonPreflightRequests(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h, called := newTestHandler()
-			req := httptest.NewRequest(http.MethodPost, pingPath, nil)
+			req := httptest.NewRequest(http.MethodPost, rpcPath, nil)
 			if tt.origin != "" {
 				req.Header.Set("Origin", tt.origin)
 			}
