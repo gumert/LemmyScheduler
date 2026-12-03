@@ -6,6 +6,10 @@ How tests are organized, and the details behind the testing rules in [AGENTS.md]
 
 Database-touching code sits behind small injected seams and is tested with hand-written fakes. Fakes cannot validate SQL, so queries whose correctness matters (for example claiming a post for publishing) also have tests that run against a real Postgres. Those are gated on `TEST_DATABASE_URL`, so `just check` still works without a database.
 
+Tests that need a real Postgres live in `*_integration_test.go` files under `backend/db` and are named `...Postgres` so `just test-db` can select them with `-run 'Postgres$'`.
+
+The fakes for `backend/cmd/server` (the database `deps`, `store` and `publisher`) are in `fakes_test.go`; each is documented with what it stands in for.
+
 `just tilt-check` also exercises real migrations. It needs ports 8080, 3000 and 5433 free and uses a throwaway Postgres directory.
 
 ## Safety tests

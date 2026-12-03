@@ -8,7 +8,7 @@ Packages sit directly under `backend/`; there is no `internal/` directory becaus
 
 | Path | Role |
 |---|---|
-| `cmd/server` | Process entry point: wiring, startup, recovery, shutdown. |
+| `cmd/server` | Process entry point. `main.go` runs startup, recovery and shutdown; `store.go` is the database seam; `server.go` the HTTP routes; `background.go` the ownership watcher and scheduler goroutines. |
 | `api` | Connect-RPC services (`*_service.go`) and plain HTTP handlers (`*_handler.go`). |
 | `db` | PostgreSQL access: `*_store.go` per entity, plus `publisher*.go` for the scheduler-owned connection. |
 | `scheduledposts`, `lemmyaccount` | Domain types, rules and store interfaces. No I/O. |
@@ -69,7 +69,7 @@ For a human new to this code. Read in this order:
 2. [`window.go`](../backend/scheduler/window.go) and [`config.go`](../backend/scheduler/config.go): the posting window and its environment variables. Pure functions, no I/O.
 3. [`db/publisher_queries.go`](../backend/db/publisher_queries.go) and `db/publisher.go`: the queries behind `Store`. `ClaimDue` and `FinalizeAttempt` hold the claim-before-publish guarantee.
 4. [`lemmyclient/client.go`](../backend/lemmyclient/client.go): `CreatePost` sends one request and never retries.
-5. [`cmd/server/main.go`](../backend/cmd/server/main.go): `run()` wires everything together and owns startup, recovery and shutdown.
+5. [`cmd/server/main.go`](../backend/cmd/server/main.go): `run()` wires everything together and owns startup, recovery and shutdown; `background.go` holds the goroutines it starts.
 
 Who owns what: the scheduler decides, the store persists and enforces claims, the client talks HTTP, and `main.go` connects them. The scheduler never touches SQL or HTTP directly.
 
