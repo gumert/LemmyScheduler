@@ -13,13 +13,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/gumert/LemmyScheduler/backend/internal/api"
-	"github.com/gumert/LemmyScheduler/backend/internal/db"
-	"github.com/gumert/LemmyScheduler/backend/internal/gen/lemmyscheduler/v1/lemmyschedulerv1connect"
-	"github.com/gumert/LemmyScheduler/backend/internal/lemmyaccount"
-	"github.com/gumert/LemmyScheduler/backend/internal/lemmyclient"
-	"github.com/gumert/LemmyScheduler/backend/internal/scheduledposts"
-	"github.com/gumert/LemmyScheduler/backend/internal/scheduler"
+	"github.com/gumert/LemmyScheduler/backend/api"
+	"github.com/gumert/LemmyScheduler/backend/db"
+	"github.com/gumert/LemmyScheduler/backend/gen/lemmyscheduler/v1/lemmyschedulerv1connect"
+	"github.com/gumert/LemmyScheduler/backend/lemmyaccount"
+	"github.com/gumert/LemmyScheduler/backend/lemmyclient"
+	"github.com/gumert/LemmyScheduler/backend/scheduledposts"
+	"github.com/gumert/LemmyScheduler/backend/scheduler"
 )
 
 // store is the part of the database connection the server manages. It is an

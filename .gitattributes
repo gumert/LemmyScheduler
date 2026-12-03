@@ -1,2 +1,2 @@
-backend/internal/gen/** linguist-generated=true
+backend/gen/** linguist-generated=true
 frontend/src/gen/** linguist-generated=true

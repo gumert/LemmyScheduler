@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gumert/LemmyScheduler/backend/internal/lemmyaccount"
-	"github.com/gumert/LemmyScheduler/backend/internal/scheduledposts"
+	"github.com/gumert/LemmyScheduler/backend/lemmyaccount"
+	"github.com/gumert/LemmyScheduler/backend/scheduledposts"
 )
 
 const testDatabaseURL = "postgres://fake@127.0.0.1:1/fake"
