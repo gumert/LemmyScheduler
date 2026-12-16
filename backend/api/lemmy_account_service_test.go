@@ -19,6 +19,7 @@ import (
 type fakeAccountStore struct {
 	status *lemmyaccount.Status
 	saves  int
+	clears int
 }
 
 func (s *fakeAccountStore) Get(context.Context) (lemmyaccount.Status, error) {
@@ -38,7 +39,13 @@ func (s *fakeAccountStore) RecordLogin(context.Context, int64, lemmyaccount.Logi
 	return nil
 }
 func (s *fakeAccountStore) SetQueuePausedUntil(context.Context, time.Time) error { return nil }
-func (s *fakeAccountStore) ClearQueuePausedUntil(context.Context) error          { return nil }
+func (s *fakeAccountStore) ClearQueuePausedUntil(context.Context) error {
+	s.clears++
+	if s.status != nil {
+		s.status.QueuePausedUntil = nil
+	}
+	return nil
+}
 
 type fakeLemmy struct {
 	validateErr error
@@ -289,6 +296,8 @@ func TestPasswordNeverLeaks(t *testing.T) {
 	collect(res.Msg, err)
 	status, err := s.GetAccountStatus(ctx, connect.NewRequest(&lemmyschedulerv1.GetAccountStatusRequest{}))
 	collect(status.Msg, err)
+	resumed, err := s.ResumeQueue(ctx, connect.NewRequest(&lemmyschedulerv1.ResumeQueueRequest{}))
+	collect(resumed.Msg, err)
 
 	for _, failure := range []error{
 		lemmyclient.ErrBadCredentials, lemmyclient.ErrUnreachable,
@@ -302,5 +311,44 @@ func TestPasswordNeverLeaks(t *testing.T) {
 		if strings.Contains(o, secret) {
 			t.Fatalf("password leaked into %q", o)
 		}
+	}
+}
+
+func TestGetAccountStatusReportsPauseAndAuthFailure(t *testing.T) {
+	pausedUntil := time.Unix(5000, 0).UTC()
+	store := &fakeAccountStore{status: &lemmyaccount.Status{
+		Account:          lemmyaccount.Account{InstanceURL: "https://a.test", Username: "a", Password: secret},
+		QueuePausedUntil: &pausedUntil, AuthFailed: true,
+	}}
+	res, err := newAccountServer(store, &fakeLemmy{}).GetAccountStatus(context.Background(), connect.NewRequest(&lemmyschedulerv1.GetAccountStatusRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := res.Msg.GetStatus()
+	if !st.GetAuthFailed() || !st.GetQueuePausedUntil().AsTime().Equal(pausedUntil) {
+		t.Fatalf("status = %v", st)
+	}
+}
+
+func TestResumeQueue(t *testing.T) {
+	ctx := context.Background()
+	pausedUntil := time.Now().Add(time.Hour)
+	account := lemmyaccount.Account{InstanceURL: "https://a.test", Username: "a", Password: secret}
+
+	store := &fakeAccountStore{status: &lemmyaccount.Status{Account: account, QueuePausedUntil: &pausedUntil}}
+	res, err := newAccountServer(store, &fakeLemmy{}).ResumeQueue(ctx, connect.NewRequest(&lemmyschedulerv1.ResumeQueueRequest{}))
+	if err != nil || store.clears != 1 || res.Msg.GetStatus().GetQueuePausedUntil() != nil {
+		t.Fatalf("resume: clears=%d res=%v err=%v", store.clears, res, err)
+	}
+
+	store = &fakeAccountStore{status: &lemmyaccount.Status{Account: account, QueuePausedUntil: &pausedUntil, AuthFailed: true}}
+	_, err = newAccountServer(store, &fakeLemmy{}).ResumeQueue(ctx, connect.NewRequest(&lemmyschedulerv1.ResumeQueueRequest{}))
+	if code(err) != connect.CodeFailedPrecondition || store.clears != 0 {
+		t.Fatalf("auth failed: clears=%d err=%v", store.clears, err)
+	}
+
+	_, err = newAccountServer(&fakeAccountStore{}, &fakeLemmy{}).ResumeQueue(ctx, connect.NewRequest(&lemmyschedulerv1.ResumeQueueRequest{}))
+	if code(err) != connect.CodeNotFound {
+		t.Fatalf("not configured: %v", err)
 	}
 }

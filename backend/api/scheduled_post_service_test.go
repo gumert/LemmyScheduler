@@ -11,10 +11,12 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	lemmyschedulerv1 "github.com/gumert/LemmyScheduler/backend/gen/lemmyscheduler/v1"
 	"github.com/gumert/LemmyScheduler/backend/gen/lemmyscheduler/v1/lemmyschedulerv1connect"
 	"github.com/gumert/LemmyScheduler/backend/scheduledposts"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type fakeScheduledPostStore struct {
@@ -23,6 +25,7 @@ type fakeScheduledPostStore struct {
 	listPages [][]scheduledposts.ScheduledPost
 	listCalls []scheduledposts.ListOptions
 	bulkCalls []scheduledposts.BulkRequest
+	attempts  []scheduledposts.Attempt
 }
 
 func newFakeScheduledPostStore(posts ...scheduledposts.ScheduledPost) *fakeScheduledPostStore {
@@ -110,6 +113,36 @@ func (s *fakeScheduledPostStore) BulkUpdate(_ context.Context, request scheduled
 		result.UpdatedIDs = append(result.UpdatedIDs, id)
 	}
 	return result, nil
+}
+
+func (s *fakeScheduledPostStore) ListAttempts(context.Context, int64) ([]scheduledposts.Attempt, error) {
+	return s.attempts, nil
+}
+
+func (s *fakeScheduledPostStore) MarkPosted(_ context.Context, id int64, lemmyPostURL string, at time.Time) (scheduledposts.ScheduledPost, error) {
+	post, ok := s.posts[id]
+	if !ok {
+		return scheduledposts.ScheduledPost{}, scheduledposts.ErrNotFound
+	}
+	if !scheduledposts.CanRecover(post.Status) {
+		return scheduledposts.ScheduledPost{}, scheduledposts.ErrNotRecoverable
+	}
+	post.Status, post.PostedAt, post.LemmyPostURL = scheduledposts.StatusPosted, &at, lemmyPostURL
+	s.posts[id] = post
+	return post, nil
+}
+
+func (s *fakeScheduledPostStore) Reschedule(_ context.Context, id int64, scheduledAt time.Time) (scheduledposts.ScheduledPost, error) {
+	post, ok := s.posts[id]
+	if !ok {
+		return scheduledposts.ScheduledPost{}, scheduledposts.ErrNotFound
+	}
+	if !scheduledposts.CanRecover(post.Status) {
+		return scheduledposts.ScheduledPost{}, scheduledposts.ErrNotRecoverable
+	}
+	post.Status, post.ScheduledAt = scheduledposts.StatusScheduled, &scheduledAt
+	s.posts[id] = post
+	return post, nil
 }
 
 func scheduledPostHandler(store scheduledposts.Store) http.Handler {
@@ -303,4 +336,75 @@ func TestBulkUpdateScheduledPostsResponseShape(t *testing.T) {
 	assert.Equal(t, "BULK_SKIP_REASON_WRONG_STATUS", body.Skipped[1].Reason)
 	assert.Equal(t, "BULK_SKIP_REASON_NOT_FOUND", body.Skipped[2].Reason)
 	assert.Equal(t, []int64{1, 2, 3, 4}, store.bulkCalls[0].IDs)
+}
+
+// SAFETY TEST: recovery actions are refused for every post that is not needs_review or failed.
+func TestRecoveryActions(t *testing.T) {
+	ctx := context.Background()
+	future := time.Now().Add(time.Hour).UTC()
+	newServer := func(status scheduledposts.Status) (*ScheduledPostServer, *fakeScheduledPostStore) {
+		store := newFakeScheduledPostStore(scheduledposts.ScheduledPost{ID: 1, Title: "t", Community: "c@x", Status: status})
+		return NewScheduledPostServer(store), store
+	}
+	markReq := func(url string) *connect.Request[lemmyschedulerv1.MarkScheduledPostPostedRequest] {
+		return connect.NewRequest(&lemmyschedulerv1.MarkScheduledPostPostedRequest{Id: 1, LemmyPostUrl: url})
+	}
+	rescheduleReq := func(at time.Time) *connect.Request[lemmyschedulerv1.RescheduleScheduledPostRequest] {
+		return connect.NewRequest(&lemmyschedulerv1.RescheduleScheduledPostRequest{Id: 1, ScheduledAt: timestamppb.New(at)})
+	}
+
+	for _, status := range []scheduledposts.Status{scheduledposts.StatusNeedsReview, scheduledposts.StatusFailed} {
+		server, _ := newServer(status)
+		res, err := server.MarkScheduledPostPosted(ctx, markReq("https://lemmy.test/post/5"))
+		require.NoError(t, err)
+		assert.Equal(t, lemmyschedulerv1.ScheduledPostStatus_SCHEDULED_POST_STATUS_POSTED, res.Msg.GetScheduledPost().GetStatus())
+		assert.Equal(t, "https://lemmy.test/post/5", res.Msg.GetScheduledPost().GetLemmyPostUrl())
+
+		server, _ = newServer(status)
+		_, err = server.MarkScheduledPostPosted(ctx, markReq(""))
+		require.NoError(t, err)
+
+		server, _ = newServer(status)
+		res2, err := server.RescheduleScheduledPost(ctx, rescheduleReq(future))
+		require.NoError(t, err)
+		assert.Equal(t, lemmyschedulerv1.ScheduledPostStatus_SCHEDULED_POST_STATUS_SCHEDULED, res2.Msg.GetScheduledPost().GetStatus())
+	}
+
+	server, _ := newServer(scheduledposts.StatusNeedsReview)
+	_, err := server.MarkScheduledPostPosted(ctx, markReq("javascript:alert(1)"))
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	_, err = server.RescheduleScheduledPost(ctx, rescheduleReq(time.Now().Add(-time.Minute)))
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+
+	for _, status := range []scheduledposts.Status{
+		scheduledposts.StatusDraft, scheduledposts.StatusScheduled, scheduledposts.StatusPaused,
+		scheduledposts.StatusPosting, scheduledposts.StatusPosted,
+	} {
+		server, store := newServer(status)
+		_, err := server.MarkScheduledPostPosted(ctx, markReq(""))
+		assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err), status)
+		_, err = server.RescheduleScheduledPost(ctx, rescheduleReq(future))
+		assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err), status)
+		assert.Equal(t, status, store.posts[1].Status)
+	}
+}
+
+func TestListPostAttempts(t *testing.T) {
+	ctx := context.Background()
+	finished := time.Unix(200, 0).UTC()
+	store := newFakeScheduledPostStore(scheduledposts.ScheduledPost{ID: 1, Title: "t", Community: "c@x", Status: scheduledposts.StatusNeedsReview})
+	store.attempts = []scheduledposts.Attempt{
+		{ID: 2, PostID: 1, StartedAt: time.Unix(100, 0).UTC(), FinishedAt: &finished, Outcome: scheduledposts.AttemptNeedsReview, Message: "request failed"},
+		{ID: 3, PostID: 1, StartedAt: time.Unix(300, 0).UTC(), Outcome: scheduledposts.AttemptStarted},
+	}
+	server := NewScheduledPostServer(store)
+	res, err := server.ListPostAttempts(ctx, connect.NewRequest(&lemmyschedulerv1.ListPostAttemptsRequest{Id: 1}))
+	require.NoError(t, err)
+	require.Len(t, res.Msg.GetAttempts(), 2)
+	assert.Equal(t, lemmyschedulerv1.AttemptOutcome_ATTEMPT_OUTCOME_NEEDS_REVIEW, res.Msg.GetAttempts()[0].GetOutcome())
+	assert.Equal(t, "request failed", res.Msg.GetAttempts()[0].GetMessage())
+	assert.Nil(t, res.Msg.GetAttempts()[1].GetFinishedAt())
+
+	_, err = server.ListPostAttempts(ctx, connect.NewRequest(&lemmyschedulerv1.ListPostAttemptsRequest{Id: 99}))
+	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 }

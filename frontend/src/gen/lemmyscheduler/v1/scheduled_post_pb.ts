@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file lemmyscheduler/v1/scheduled_post.proto.
  */
 export const file_lemmyscheduler_v1_scheduled_post: GenFile = /*@__PURE__*/
-  fileDesc("CiZsZW1teXNjaGVkdWxlci92MS9zY2hlZHVsZWRfcG9zdC5wcm90bxIRbGVtbXlzY2hlZHVsZXIudjEi5wMKDVNjaGVkdWxlZFBvc3QSCgoCaWQYASABKAMSDQoFdGl0bGUYAiABKAkSDAoEYm9keRgDIAEoCRILCgN1cmwYBCABKAkSEQoJY29tbXVuaXR5GAUgASgJEgwKBG5zZncYBiABKAgSNgoGc3RhdHVzGAcgASgOMiYubGVtbXlzY2hlZHVsZXIudjEuU2NoZWR1bGVkUG9zdFN0YXR1cxIwCgxzY2hlZHVsZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXBvc3RlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoObGVtbXlfcG9zdF91cmwYCiABKAkSLgoKY3JlYXRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoLdGl0bGVfaW1hZ2UYDiABKAsyHC5sZW1teXNjaGVkdWxlci52MS5Qb3N0SW1hZ2USLAoGaW1hZ2VzGA8gAygLMhwubGVtbXlzY2hlZHVsZXIudjEuUG9zdEltYWdlSgQICxAMUgd2ZXJzaW9uIl0KCVBvc3RJbWFnZRIKCgJpZBgBIAEoAxIUCgxjb250ZW50X3R5cGUYAiABKAkSLgoKY3JlYXRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiyQEKElNjaGVkdWxlZFBvc3RJbnB1dBINCgV0aXRsZRgBIAEoCRIMCgRib2R5GAIgASgJEgsKA3VybBgDIAEoCRIRCgljb21tdW5pdHkYBCABKAkSDAoEbnNmdxgFIAEoCBI2CgZzdGF0dXMYBiABKA4yJi5sZW1teXNjaGVkdWxlci52MS5TY2hlZHVsZWRQb3N0U3RhdHVzEjAKDHNjaGVkdWxlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiWwoaQ3JlYXRlU2NoZWR1bGVkUG9zdFJlcXVlc3QSPQoOc2NoZWR1bGVkX3Bvc3QYASABKAsyJS5sZW1teXNjaGVkdWxlci52MS5TY2hlZHVsZWRQb3N0SW5wdXQiVwobQ3JlYXRlU2NoZWR1bGVkUG9zdFJlc3BvbnNlEjgKDnNjaGVkdWxlZF9wb3N0GAEgASgLMiAubGVtbXlzY2hlZHVsZXIudjEuU2NoZWR1bGVkUG9zdCIlChdHZXRTY2hlZHVsZWRQb3N0UmVxdWVzdBIKCgJpZBgBIAEoAyJUChhHZXRTY2hlZHVsZWRQb3N0UmVzcG9uc2USOAoOc2NoZWR1bGVkX3Bvc3QYASABKAsyIC5sZW1teXNjaGVkdWxlci52MS5TY2hlZHVsZWRQb3N0IpABChlMaXN0U2NoZWR1bGVkUG9zdHNSZXF1ZXN0EjgKCHN0YXR1c2VzGAEgAygOMiYubGVtbXlzY2hlZHVsZXIudjEuU2NoZWR1bGVkUG9zdFN0YXR1cxISCgpkZXNjZW5kaW5nGAIgASgIEhEKCXBhZ2Vfc2l6ZRgDIAEoBRISCgpwYWdlX3Rva2VuGAQgASgJInAKGkxpc3RTY2hlZHVsZWRQb3N0c1Jlc3BvbnNlEjkKD3NjaGVkdWxlZF9wb3N0cxgBIAMoCzIgLmxlbW15c2NoZWR1bGVyLnYxLlNjaGVkdWxlZFBvc3QSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJInYKGlVwZGF0ZVNjaGVkdWxlZFBvc3RSZXF1ZXN0EgoKAmlkGAEgASgDEj0KDnNjaGVkdWxlZF9wb3N0GAMgASgLMiUubGVtbXlzY2hlZHVsZXIudjEuU2NoZWR1bGVkUG9zdElucHV0SgQIAhADUgd2ZXJzaW9uIlcKG1VwZGF0ZVNjaGVkdWxlZFBvc3RSZXNwb25zZRI4Cg5zY2hlZHVsZWRfcG9zdBgBIAEoCzIgLmxlbW15c2NoZWR1bGVyLnYxLlNjaGVkdWxlZFBvc3QiKAoaRGVsZXRlU2NoZWR1bGVkUG9zdFJlcXVlc3QSCgoCaWQYASABKAMiHQobRGVsZXRlU2NoZWR1bGVkUG9zdFJlc3BvbnNlInQKH0J1bGtVcGRhdGVTY2hlZHVsZWRQb3N0c1JlcXVlc3QSCwoDaWRzGAEgAygDEi0KBmFjdGlvbhgCIAEoDjIdLmxlbW15c2NoZWR1bGVyLnYxLkJ1bGtBY3Rpb24SFQoNZGVsYXlfc2Vjb25kcxgDIAEoAyJhCg9CdWxrU2tpcHBlZFBvc3QSCgoCaWQYASABKAMSMQoGcmVhc29uGAIgASgOMiEubGVtbXlzY2hlZHVsZXIudjEuQnVsa1NraXBSZWFzb24SDwoHbWVzc2FnZRgDIAEoCSJsCiBCdWxrVXBkYXRlU2NoZWR1bGVkUG9zdHNSZXNwb25zZRITCgt1cGRhdGVkX2lkcxgBIAMoAxIzCgdza2lwcGVkGAIgAygLMiIubGVtbXlzY2hlZHVsZXIudjEuQnVsa1NraXBwZWRQb3N0KrMCChNTY2hlZHVsZWRQb3N0U3RhdHVzEiUKIVNDSEVEVUxFRF9QT1NUX1NUQVRVU19VTlNQRUNJRklFRBAAEh8KG1NDSEVEVUxFRF9QT1NUX1NUQVRVU19EUkFGVBABEiMKH1NDSEVEVUxFRF9QT1NUX1NUQVRVU19TQ0hFRFVMRUQQAhIgChxTQ0hFRFVMRURfUE9TVF9TVEFUVVNfUEFVU0VEEAMSIQodU0NIRURVTEVEX1BPU1RfU1RBVFVTX1BPU1RJTkcQBBIgChxTQ0hFRFVMRURfUE9TVF9TVEFUVVNfUE9TVEVEEAUSJgoiU0NIRURVTEVEX1BPU1RfU1RBVFVTX05FRURTX1JFVklFVxAGEiAKHFNDSEVEVUxFRF9QT1NUX1NUQVRVU19GQUlMRUQQByqHAQoKQnVsa0FjdGlvbhIbChdCVUxLX0FDVElPTl9VTlNQRUNJRklFRBAAEhYKEkJVTEtfQUNUSU9OX0RFTEVURRABEhUKEUJVTEtfQUNUSU9OX1BBVVNFEAISFgoSQlVMS19BQ1RJT05fUkVTVU1FEAMSFQoRQlVMS19BQ1RJT05fREVMQVkQBCqTAQoOQnVsa1NraXBSZWFzb24SIAocQlVMS19TS0lQX1JFQVNPTl9VTlNQRUNJRklFRBAAEh4KGkJVTEtfU0tJUF9SRUFTT05fTk9UX0ZPVU5EEAESIQodQlVMS19TS0lQX1JFQVNPTl9XUk9OR19TVEFUVVMQAhIcChhCVUxLX1NLSVBfUkVBU09OX09WRVJEVUUQAzLeBQoUU2NoZWR1bGVkUG9zdFNlcnZpY2USdAoTQ3JlYXRlU2NoZWR1bGVkUG9zdBItLmxlbW15c2NoZWR1bGVyLnYxLkNyZWF0ZVNjaGVkdWxlZFBvc3RSZXF1ZXN0Gi4ubGVtbXlzY2hlZHVsZXIudjEuQ3JlYXRlU2NoZWR1bGVkUG9zdFJlc3BvbnNlEmsKEEdldFNjaGVkdWxlZFBvc3QSKi5sZW1teXNjaGVkdWxlci52MS5HZXRTY2hlZHVsZWRQb3N0UmVxdWVzdBorLmxlbW15c2NoZWR1bGVyLnYxLkdldFNjaGVkdWxlZFBvc3RSZXNwb25zZRJxChJMaXN0U2NoZWR1bGVkUG9zdHMSLC5sZW1teXNjaGVkdWxlci52MS5MaXN0U2NoZWR1bGVkUG9zdHNSZXF1ZXN0Gi0ubGVtbXlzY2hlZHVsZXIudjEuTGlzdFNjaGVkdWxlZFBvc3RzUmVzcG9uc2USdAoTVXBkYXRlU2NoZWR1bGVkUG9zdBItLmxlbW15c2NoZWR1bGVyLnYxLlVwZGF0ZVNjaGVkdWxlZFBvc3RSZXF1ZXN0Gi4ubGVtbXlzY2hlZHVsZXIudjEuVXBkYXRlU2NoZWR1bGVkUG9zdFJlc3BvbnNlEnQKE0RlbGV0ZVNjaGVkdWxlZFBvc3QSLS5sZW1teXNjaGVkdWxlci52MS5EZWxldGVTY2hlZHVsZWRQb3N0UmVxdWVzdBouLmxlbW15c2NoZWR1bGVyLnYxLkRlbGV0ZVNjaGVkdWxlZFBvc3RSZXNwb25zZRKDAQoYQnVsa1VwZGF0ZVNjaGVkdWxlZFBvc3RzEjIubGVtbXlzY2hlZHVsZXIudjEuQnVsa1VwZGF0ZVNjaGVkdWxlZFBvc3RzUmVxdWVzdBozLmxlbW15c2NoZWR1bGVyLnYxLkJ1bGtVcGRhdGVTY2hlZHVsZWRQb3N0c1Jlc3BvbnNlQuEBChVjb20ubGVtbXlzY2hlZHVsZXIudjFCElNjaGVkdWxlZFBvc3RQcm90b1ABWk9naXRodWIuY29tL2d1bWVydC9MZW1teVNjaGVkdWxlci9iYWNrZW5kL2dlbi9sZW1teXNjaGVkdWxlci92MTtsZW1teXNjaGVkdWxlcnYxogIDTFhYqgIRTGVtbXlzY2hlZHVsZXIuVjHKAhFMZW1teXNjaGVkdWxlclxWMeICHUxlbW15c2NoZWR1bGVyXFYxXEdQQk1ldGFkYXRh6gISTGVtbXlzY2hlZHVsZXI6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("CiZsZW1teXNjaGVkdWxlci92MS9zY2hlZHVsZWRfcG9zdC5wcm90bxIRbGVtbXlzY2hlZHVsZXIudjEi5wMKDVNjaGVkdWxlZFBvc3QSCgoCaWQYASABKAMSDQoFdGl0bGUYAiABKAkSDAoEYm9keRgDIAEoCRILCgN1cmwYBCABKAkSEQoJY29tbXVuaXR5GAUgASgJEgwKBG5zZncYBiABKAgSNgoGc3RhdHVzGAcgASgOMiYubGVtbXlzY2hlZHVsZXIudjEuU2NoZWR1bGVkUG9zdFN0YXR1cxIwCgxzY2hlZHVsZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXBvc3RlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoObGVtbXlfcG9zdF91cmwYCiABKAkSLgoKY3JlYXRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoLdGl0bGVfaW1hZ2UYDiABKAsyHC5sZW1teXNjaGVkdWxlci52MS5Qb3N0SW1hZ2USLAoGaW1hZ2VzGA8gAygLMhwubGVtbXlzY2hlZHVsZXIudjEuUG9zdEltYWdlSgQICxAMUgd2ZXJzaW9uIl0KCVBvc3RJbWFnZRIKCgJpZBgBIAEoAxIUCgxjb250ZW50X3R5cGUYAiABKAkSLgoKY3JlYXRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiyQEKElNjaGVkdWxlZFBvc3RJbnB1dBINCgV0aXRsZRgBIAEoCRIMCgRib2R5GAIgASgJEgsKA3VybBgDIAEoCRIRCgljb21tdW5pdHkYBCABKAkSDAoEbnNmdxgFIAEoCBI2CgZzdGF0dXMYBiABKA4yJi5sZW1teXNjaGVkdWxlci52MS5TY2hlZHVsZWRQb3N0U3RhdHVzEjAKDHNjaGVkdWxlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiWwoaQ3JlYXRlU2NoZWR1bGVkUG9zdFJlcXVlc3QSPQoOc2NoZWR1bGVkX3Bvc3QYASABKAsyJS5sZW1teXNjaGVkdWxlci52MS5TY2hlZHVsZWRQb3N0SW5wdXQiVwobQ3JlYXRlU2NoZWR1bGVkUG9zdFJlc3BvbnNlEjgKDnNjaGVkdWxlZF9wb3N0GAEgASgLMiAubGVtbXlzY2hlZHVsZXIudjEuU2NoZWR1bGVkUG9zdCIlChdHZXRTY2hlZHVsZWRQb3N0UmVxdWVzdBIKCgJpZBgBIAEoAyJUChhHZXRTY2hlZHVsZWRQb3N0UmVzcG9uc2USOAoOc2NoZWR1bGVkX3Bvc3QYASABKAsyIC5sZW1teXNjaGVkdWxlci52MS5TY2hlZHVsZWRQb3N0IpABChlMaXN0U2NoZWR1bGVkUG9zdHNSZXF1ZXN0EjgKCHN0YXR1c2VzGAEgAygOMiYubGVtbXlzY2hlZHVsZXIudjEuU2NoZWR1bGVkUG9zdFN0YXR1cxISCgpkZXNjZW5kaW5nGAIgASgIEhEKCXBhZ2Vfc2l6ZRgDIAEoBRISCgpwYWdlX3Rva2VuGAQgASgJInAKGkxpc3RTY2hlZHVsZWRQb3N0c1Jlc3BvbnNlEjkKD3NjaGVkdWxlZF9wb3N0cxgBIAMoCzIgLmxlbW15c2NoZWR1bGVyLnYxLlNjaGVkdWxlZFBvc3QSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJInYKGlVwZGF0ZVNjaGVkdWxlZFBvc3RSZXF1ZXN0EgoKAmlkGAEgASgDEj0KDnNjaGVkdWxlZF9wb3N0GAMgASgLMiUubGVtbXlzY2hlZHVsZXIudjEuU2NoZWR1bGVkUG9zdElucHV0SgQIAhADUgd2ZXJzaW9uIlcKG1VwZGF0ZVNjaGVkdWxlZFBvc3RSZXNwb25zZRI4Cg5zY2hlZHVsZWRfcG9zdBgBIAEoCzIgLmxlbW15c2NoZWR1bGVyLnYxLlNjaGVkdWxlZFBvc3QiKAoaRGVsZXRlU2NoZWR1bGVkUG9zdFJlcXVlc3QSCgoCaWQYASABKAMiHQobRGVsZXRlU2NoZWR1bGVkUG9zdFJlc3BvbnNlInQKH0J1bGtVcGRhdGVTY2hlZHVsZWRQb3N0c1JlcXVlc3QSCwoDaWRzGAEgAygDEi0KBmFjdGlvbhgCIAEoDjIdLmxlbW15c2NoZWR1bGVyLnYxLkJ1bGtBY3Rpb24SFQoNZGVsYXlfc2Vjb25kcxgDIAEoAyJhCg9CdWxrU2tpcHBlZFBvc3QSCgoCaWQYASABKAMSMQoGcmVhc29uGAIgASgOMiEubGVtbXlzY2hlZHVsZXIudjEuQnVsa1NraXBSZWFzb24SDwoHbWVzc2FnZRgDIAEoCSJsCiBCdWxrVXBkYXRlU2NoZWR1bGVkUG9zdHNSZXNwb25zZRITCgt1cGRhdGVkX2lkcxgBIAMoAxIzCgdza2lwcGVkGAIgAygLMiIubGVtbXlzY2hlZHVsZXIudjEuQnVsa1NraXBwZWRQb3N0Ir8BCgtQb3N0QXR0ZW1wdBIKCgJpZBgBIAEoAxIuCgpzdGFydGVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgtmaW5pc2hlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMgoHb3V0Y29tZRgEIAEoDjIhLmxlbW15c2NoZWR1bGVyLnYxLkF0dGVtcHRPdXRjb21lEg8KB21lc3NhZ2UYBSABKAkiJQoXTGlzdFBvc3RBdHRlbXB0c1JlcXVlc3QSCgoCaWQYASABKAMiTAoYTGlzdFBvc3RBdHRlbXB0c1Jlc3BvbnNlEjAKCGF0dGVtcHRzGAEgAygLMh4ubGVtbXlzY2hlZHVsZXIudjEuUG9zdEF0dGVtcHQiRAoeTWFya1NjaGVkdWxlZFBvc3RQb3N0ZWRSZXF1ZXN0EgoKAmlkGAEgASgDEhYKDmxlbW15X3Bvc3RfdXJsGAIgASgJIlsKH01hcmtTY2hlZHVsZWRQb3N0UG9zdGVkUmVzcG9uc2USOAoOc2NoZWR1bGVkX3Bvc3QYASABKAsyIC5sZW1teXNjaGVkdWxlci52MS5TY2hlZHVsZWRQb3N0Il4KHlJlc2NoZWR1bGVTY2hlZHVsZWRQb3N0UmVxdWVzdBIKCgJpZBgBIAEoAxIwCgxzY2hlZHVsZWRfYXQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlsKH1Jlc2NoZWR1bGVTY2hlZHVsZWRQb3N0UmVzcG9uc2USOAoOc2NoZWR1bGVkX3Bvc3QYASABKAsyIC5sZW1teXNjaGVkdWxlci52MS5TY2hlZHVsZWRQb3N0KrMCChNTY2hlZHVsZWRQb3N0U3RhdHVzEiUKIVNDSEVEVUxFRF9QT1NUX1NUQVRVU19VTlNQRUNJRklFRBAAEh8KG1NDSEVEVUxFRF9QT1NUX1NUQVRVU19EUkFGVBABEiMKH1NDSEVEVUxFRF9QT1NUX1NUQVRVU19TQ0hFRFVMRUQQAhIgChxTQ0hFRFVMRURfUE9TVF9TVEFUVVNfUEFVU0VEEAMSIQodU0NIRURVTEVEX1BPU1RfU1RBVFVTX1BPU1RJTkcQBBIgChxTQ0hFRFVMRURfUE9TVF9TVEFUVVNfUE9TVEVEEAUSJgoiU0NIRURVTEVEX1BPU1RfU1RBVFVTX05FRURTX1JFVklFVxAGEiAKHFNDSEVEVUxFRF9QT1NUX1NUQVRVU19GQUlMRUQQByqHAQoKQnVsa0FjdGlvbhIbChdCVUxLX0FDVElPTl9VTlNQRUNJRklFRBAAEhYKEkJVTEtfQUNUSU9OX0RFTEVURRABEhUKEUJVTEtfQUNUSU9OX1BBVVNFEAISFgoSQlVMS19BQ1RJT05fUkVTVU1FEAMSFQoRQlVMS19BQ1RJT05fREVMQVkQBCqTAQoOQnVsa1NraXBSZWFzb24SIAocQlVMS19TS0lQX1JFQVNPTl9VTlNQRUNJRklFRBAAEh4KGkJVTEtfU0tJUF9SRUFTT05fTk9UX0ZPVU5EEAESIQodQlVMS19TS0lQX1JFQVNPTl9XUk9OR19TVEFUVVMQAhIcChhCVUxLX1NLSVBfUkVBU09OX09WRVJEVUUQAyq2AQoOQXR0ZW1wdE91dGNvbWUSHwobQVRURU1QVF9PVVRDT01FX1VOU1BFQ0lGSUVEEAASGwoXQVRURU1QVF9PVVRDT01FX1NUQVJURUQQARIaChZBVFRFTVBUX09VVENPTUVfUE9TVEVEEAISIAocQVRURU1QVF9PVVRDT01FX05FRURTX1JFVklFVxADEigKJEFUVEVNUFRfT1VUQ09NRV9SRUNPVkVSRURfT05fU1RBUlRVUBAEMtEIChRTY2hlZHVsZWRQb3N0U2VydmljZRJ0ChNDcmVhdGVTY2hlZHVsZWRQb3N0Ei0ubGVtbXlzY2hlZHVsZXIudjEuQ3JlYXRlU2NoZWR1bGVkUG9zdFJlcXVlc3QaLi5sZW1teXNjaGVkdWxlci52MS5DcmVhdGVTY2hlZHVsZWRQb3N0UmVzcG9uc2USawoQR2V0U2NoZWR1bGVkUG9zdBIqLmxlbW15c2NoZWR1bGVyLnYxLkdldFNjaGVkdWxlZFBvc3RSZXF1ZXN0GisubGVtbXlzY2hlZHVsZXIudjEuR2V0U2NoZWR1bGVkUG9zdFJlc3BvbnNlEnEKEkxpc3RTY2hlZHVsZWRQb3N0cxIsLmxlbW15c2NoZWR1bGVyLnYxLkxpc3RTY2hlZHVsZWRQb3N0c1JlcXVlc3QaLS5sZW1teXNjaGVkdWxlci52MS5MaXN0U2NoZWR1bGVkUG9zdHNSZXNwb25zZRJ0ChNVcGRhdGVTY2hlZHVsZWRQb3N0Ei0ubGVtbXlzY2hlZHVsZXIudjEuVXBkYXRlU2NoZWR1bGVkUG9zdFJlcXVlc3QaLi5sZW1teXNjaGVkdWxlci52MS5VcGRhdGVTY2hlZHVsZWRQb3N0UmVzcG9uc2USdAoTRGVsZXRlU2NoZWR1bGVkUG9zdBItLmxlbW15c2NoZWR1bGVyLnYxLkRlbGV0ZVNjaGVkdWxlZFBvc3RSZXF1ZXN0Gi4ubGVtbXlzY2hlZHVsZXIudjEuRGVsZXRlU2NoZWR1bGVkUG9zdFJlc3BvbnNlEoMBChhCdWxrVXBkYXRlU2NoZWR1bGVkUG9zdHMSMi5sZW1teXNjaGVkdWxlci52MS5CdWxrVXBkYXRlU2NoZWR1bGVkUG9zdHNSZXF1ZXN0GjMubGVtbXlzY2hlZHVsZXIudjEuQnVsa1VwZGF0ZVNjaGVkdWxlZFBvc3RzUmVzcG9uc2USawoQTGlzdFBvc3RBdHRlbXB0cxIqLmxlbW15c2NoZWR1bGVyLnYxLkxpc3RQb3N0QXR0ZW1wdHNSZXF1ZXN0GisubGVtbXlzY2hlZHVsZXIudjEuTGlzdFBvc3RBdHRlbXB0c1Jlc3BvbnNlEoABChdNYXJrU2NoZWR1bGVkUG9zdFBvc3RlZBIxLmxlbW15c2NoZWR1bGVyLnYxLk1hcmtTY2hlZHVsZWRQb3N0UG9zdGVkUmVxdWVzdBoyLmxlbW15c2NoZWR1bGVyLnYxLk1hcmtTY2hlZHVsZWRQb3N0UG9zdGVkUmVzcG9uc2USgAEKF1Jlc2NoZWR1bGVTY2hlZHVsZWRQb3N0EjEubGVtbXlzY2hlZHVsZXIudjEuUmVzY2hlZHVsZVNjaGVkdWxlZFBvc3RSZXF1ZXN0GjIubGVtbXlzY2hlZHVsZXIudjEuUmVzY2hlZHVsZVNjaGVkdWxlZFBvc3RSZXNwb25zZULhAQoVY29tLmxlbW15c2NoZWR1bGVyLnYxQhJTY2hlZHVsZWRQb3N0UHJvdG9QAVpPZ2l0aHViLmNvbS9ndW1lcnQvTGVtbXlTY2hlZHVsZXIvYmFja2VuZC9nZW4vbGVtbXlzY2hlZHVsZXIvdjE7bGVtbXlzY2hlZHVsZXJ2MaICA0xYWKoCEUxlbW15c2NoZWR1bGVyLlYxygIRTGVtbXlzY2hlZHVsZXJcVjHiAh1MZW1teXNjaGVkdWxlclxWMVxHUEJNZXRhZGF0YeoCEkxlbW15c2NoZWR1bGVyOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message lemmyscheduler.v1.ScheduledPost
@@ -442,6 +442,166 @@ export const BulkUpdateScheduledPostsResponseSchema: GenMessage<BulkUpdateSchedu
   messageDesc(file_lemmyscheduler_v1_scheduled_post, 15);
 
 /**
+ * PostAttempt is one publish attempt, read-only. The message is fixed text
+ * written by the scheduler and never contains secrets.
+ *
+ * @generated from message lemmyscheduler.v1.PostAttempt
+ */
+export type PostAttempt = Message<"lemmyscheduler.v1.PostAttempt"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp started_at = 2;
+   */
+  startedAt?: Timestamp;
+
+  /**
+   * Unset while the attempt is still open.
+   *
+   * @generated from field: google.protobuf.Timestamp finished_at = 3;
+   */
+  finishedAt?: Timestamp;
+
+  /**
+   * @generated from field: lemmyscheduler.v1.AttemptOutcome outcome = 4;
+   */
+  outcome: AttemptOutcome;
+
+  /**
+   * @generated from field: string message = 5;
+   */
+  message: string;
+};
+
+/**
+ * Describes the message lemmyscheduler.v1.PostAttempt.
+ * Use `create(PostAttemptSchema)` to create a new message.
+ */
+export const PostAttemptSchema: GenMessage<PostAttempt> = /*@__PURE__*/
+  messageDesc(file_lemmyscheduler_v1_scheduled_post, 16);
+
+/**
+ * @generated from message lemmyscheduler.v1.ListPostAttemptsRequest
+ */
+export type ListPostAttemptsRequest = Message<"lemmyscheduler.v1.ListPostAttemptsRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+};
+
+/**
+ * Describes the message lemmyscheduler.v1.ListPostAttemptsRequest.
+ * Use `create(ListPostAttemptsRequestSchema)` to create a new message.
+ */
+export const ListPostAttemptsRequestSchema: GenMessage<ListPostAttemptsRequest> = /*@__PURE__*/
+  messageDesc(file_lemmyscheduler_v1_scheduled_post, 17);
+
+/**
+ * Attempts are newest first.
+ *
+ * @generated from message lemmyscheduler.v1.ListPostAttemptsResponse
+ */
+export type ListPostAttemptsResponse = Message<"lemmyscheduler.v1.ListPostAttemptsResponse"> & {
+  /**
+   * @generated from field: repeated lemmyscheduler.v1.PostAttempt attempts = 1;
+   */
+  attempts: PostAttempt[];
+};
+
+/**
+ * Describes the message lemmyscheduler.v1.ListPostAttemptsResponse.
+ * Use `create(ListPostAttemptsResponseSchema)` to create a new message.
+ */
+export const ListPostAttemptsResponseSchema: GenMessage<ListPostAttemptsResponse> = /*@__PURE__*/
+  messageDesc(file_lemmyscheduler_v1_scheduled_post, 18);
+
+/**
+ * @generated from message lemmyscheduler.v1.MarkScheduledPostPostedRequest
+ */
+export type MarkScheduledPostPostedRequest = Message<"lemmyscheduler.v1.MarkScheduledPostPostedRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * Optional address of the post that exists on Lemmy. Must be http or https.
+   *
+   * @generated from field: string lemmy_post_url = 2;
+   */
+  lemmyPostUrl: string;
+};
+
+/**
+ * Describes the message lemmyscheduler.v1.MarkScheduledPostPostedRequest.
+ * Use `create(MarkScheduledPostPostedRequestSchema)` to create a new message.
+ */
+export const MarkScheduledPostPostedRequestSchema: GenMessage<MarkScheduledPostPostedRequest> = /*@__PURE__*/
+  messageDesc(file_lemmyscheduler_v1_scheduled_post, 19);
+
+/**
+ * @generated from message lemmyscheduler.v1.MarkScheduledPostPostedResponse
+ */
+export type MarkScheduledPostPostedResponse = Message<"lemmyscheduler.v1.MarkScheduledPostPostedResponse"> & {
+  /**
+   * @generated from field: lemmyscheduler.v1.ScheduledPost scheduled_post = 1;
+   */
+  scheduledPost?: ScheduledPost;
+};
+
+/**
+ * Describes the message lemmyscheduler.v1.MarkScheduledPostPostedResponse.
+ * Use `create(MarkScheduledPostPostedResponseSchema)` to create a new message.
+ */
+export const MarkScheduledPostPostedResponseSchema: GenMessage<MarkScheduledPostPostedResponse> = /*@__PURE__*/
+  messageDesc(file_lemmyscheduler_v1_scheduled_post, 20);
+
+/**
+ * @generated from message lemmyscheduler.v1.RescheduleScheduledPostRequest
+ */
+export type RescheduleScheduledPostRequest = Message<"lemmyscheduler.v1.RescheduleScheduledPostRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * Must be in the future.
+   *
+   * @generated from field: google.protobuf.Timestamp scheduled_at = 2;
+   */
+  scheduledAt?: Timestamp;
+};
+
+/**
+ * Describes the message lemmyscheduler.v1.RescheduleScheduledPostRequest.
+ * Use `create(RescheduleScheduledPostRequestSchema)` to create a new message.
+ */
+export const RescheduleScheduledPostRequestSchema: GenMessage<RescheduleScheduledPostRequest> = /*@__PURE__*/
+  messageDesc(file_lemmyscheduler_v1_scheduled_post, 21);
+
+/**
+ * @generated from message lemmyscheduler.v1.RescheduleScheduledPostResponse
+ */
+export type RescheduleScheduledPostResponse = Message<"lemmyscheduler.v1.RescheduleScheduledPostResponse"> & {
+  /**
+   * @generated from field: lemmyscheduler.v1.ScheduledPost scheduled_post = 1;
+   */
+  scheduledPost?: ScheduledPost;
+};
+
+/**
+ * Describes the message lemmyscheduler.v1.RescheduleScheduledPostResponse.
+ * Use `create(RescheduleScheduledPostResponseSchema)` to create a new message.
+ */
+export const RescheduleScheduledPostResponseSchema: GenMessage<RescheduleScheduledPostResponse> = /*@__PURE__*/
+  messageDesc(file_lemmyscheduler_v1_scheduled_post, 22);
+
+/**
  * @generated from enum lemmyscheduler.v1.ScheduledPostStatus
  */
 export enum ScheduledPostStatus {
@@ -560,6 +720,42 @@ export const BulkSkipReasonSchema: GenEnum<BulkSkipReason> = /*@__PURE__*/
   enumDesc(file_lemmyscheduler_v1_scheduled_post, 2);
 
 /**
+ * @generated from enum lemmyscheduler.v1.AttemptOutcome
+ */
+export enum AttemptOutcome {
+  /**
+   * @generated from enum value: ATTEMPT_OUTCOME_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ATTEMPT_OUTCOME_STARTED = 1;
+   */
+  STARTED = 1,
+
+  /**
+   * @generated from enum value: ATTEMPT_OUTCOME_POSTED = 2;
+   */
+  POSTED = 2,
+
+  /**
+   * @generated from enum value: ATTEMPT_OUTCOME_NEEDS_REVIEW = 3;
+   */
+  NEEDS_REVIEW = 3,
+
+  /**
+   * @generated from enum value: ATTEMPT_OUTCOME_RECOVERED_ON_STARTUP = 4;
+   */
+  RECOVERED_ON_STARTUP = 4,
+}
+
+/**
+ * Describes the enum lemmyscheduler.v1.AttemptOutcome.
+ */
+export const AttemptOutcomeSchema: GenEnum<AttemptOutcome> = /*@__PURE__*/
+  enumDesc(file_lemmyscheduler_v1_scheduled_post, 3);
+
+/**
  * @generated from service lemmyscheduler.v1.ScheduledPostService
  */
 export const ScheduledPostService: GenService<{
@@ -610,6 +806,39 @@ export const ScheduledPostService: GenService<{
     methodKind: "unary";
     input: typeof BulkUpdateScheduledPostsRequestSchema;
     output: typeof BulkUpdateScheduledPostsResponseSchema;
+  },
+  /**
+   * ListPostAttempts returns the publish attempts of a post, newest first.
+   *
+   * @generated from rpc lemmyscheduler.v1.ScheduledPostService.ListPostAttempts
+   */
+  listPostAttempts: {
+    methodKind: "unary";
+    input: typeof ListPostAttemptsRequestSchema;
+    output: typeof ListPostAttemptsResponseSchema;
+  },
+  /**
+   * MarkScheduledPostPosted is a recovery action for needs_review (or failed)
+   * posts: a human confirms the post exists on Lemmy. It never calls Lemmy.
+   *
+   * @generated from rpc lemmyscheduler.v1.ScheduledPostService.MarkScheduledPostPosted
+   */
+  markScheduledPostPosted: {
+    methodKind: "unary";
+    input: typeof MarkScheduledPostPostedRequestSchema;
+    output: typeof MarkScheduledPostPostedResponseSchema;
+  },
+  /**
+   * RescheduleScheduledPost is a recovery action for needs_review (or failed)
+   * posts: a human decides on another attempt at a future time. The scheduler
+   * then treats it like any other scheduled post.
+   *
+   * @generated from rpc lemmyscheduler.v1.ScheduledPostService.RescheduleScheduledPost
+   */
+  rescheduleScheduledPost: {
+    methodKind: "unary";
+    input: typeof RescheduleScheduledPostRequestSchema;
+    output: typeof RescheduleScheduledPostResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_lemmyscheduler_v1_scheduled_post, 0);

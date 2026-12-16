@@ -218,8 +218,14 @@ type AccountStatus struct {
 	LastLoginAt    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=last_login_at,json=lastLoginAt,proto3" json:"last_login_at,omitempty"`
 	// Unset until the scheduler loop has ticked since the backend started.
 	LastSchedulerTickAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=last_scheduler_tick_at,json=lastSchedulerTickAt,proto3" json:"last_scheduler_tick_at,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Unset when the queue is not paused. May be in the past once the pause has
+	// expired; clients should compare it with the current time.
+	QueuePausedUntil *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=queue_paused_until,json=queuePausedUntil,proto3" json:"queue_paused_until,omitempty"`
+	// True after Lemmy rejected the stored credentials. Nothing is posted until
+	// the account is saved again.
+	AuthFailed    bool `protobuf:"varint,9,opt,name=auth_failed,json=authFailed,proto3" json:"auth_failed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AccountStatus) Reset() {
@@ -301,6 +307,100 @@ func (x *AccountStatus) GetLastSchedulerTickAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *AccountStatus) GetQueuePausedUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.QueuePausedUntil
+	}
+	return nil
+}
+
+func (x *AccountStatus) GetAuthFailed() bool {
+	if x != nil {
+		return x.AuthFailed
+	}
+	return false
+}
+
+type ResumeQueueRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumeQueueRequest) Reset() {
+	*x = ResumeQueueRequest{}
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumeQueueRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumeQueueRequest) ProtoMessage() {}
+
+func (x *ResumeQueueRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumeQueueRequest.ProtoReflect.Descriptor instead.
+func (*ResumeQueueRequest) Descriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_lemmy_account_proto_rawDescGZIP(), []int{5}
+}
+
+type ResumeQueueResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *AccountStatus         `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumeQueueResponse) Reset() {
+	*x = ResumeQueueResponse{}
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumeQueueResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumeQueueResponse) ProtoMessage() {}
+
+func (x *ResumeQueueResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumeQueueResponse.ProtoReflect.Descriptor instead.
+func (*ResumeQueueResponse) Descriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_lemmy_account_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ResumeQueueResponse) GetStatus() *AccountStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
 type ListCommunitiesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -309,7 +409,7 @@ type ListCommunitiesRequest struct {
 
 func (x *ListCommunitiesRequest) Reset() {
 	*x = ListCommunitiesRequest{}
-	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[5]
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -321,7 +421,7 @@ func (x *ListCommunitiesRequest) String() string {
 func (*ListCommunitiesRequest) ProtoMessage() {}
 
 func (x *ListCommunitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[5]
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -334,7 +434,7 @@ func (x *ListCommunitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCommunitiesRequest.ProtoReflect.Descriptor instead.
 func (*ListCommunitiesRequest) Descriptor() ([]byte, []int) {
-	return file_lemmyscheduler_v1_lemmy_account_proto_rawDescGZIP(), []int{5}
+	return file_lemmyscheduler_v1_lemmy_account_proto_rawDescGZIP(), []int{7}
 }
 
 type ListCommunitiesResponse struct {
@@ -346,7 +446,7 @@ type ListCommunitiesResponse struct {
 
 func (x *ListCommunitiesResponse) Reset() {
 	*x = ListCommunitiesResponse{}
-	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[6]
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -358,7 +458,7 @@ func (x *ListCommunitiesResponse) String() string {
 func (*ListCommunitiesResponse) ProtoMessage() {}
 
 func (x *ListCommunitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[6]
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -371,7 +471,7 @@ func (x *ListCommunitiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCommunitiesResponse.ProtoReflect.Descriptor instead.
 func (*ListCommunitiesResponse) Descriptor() ([]byte, []int) {
-	return file_lemmyscheduler_v1_lemmy_account_proto_rawDescGZIP(), []int{6}
+	return file_lemmyscheduler_v1_lemmy_account_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListCommunitiesResponse) GetCommunities() []*Community {
@@ -392,7 +492,7 @@ type Community struct {
 
 func (x *Community) Reset() {
 	*x = Community{}
-	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[7]
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -404,7 +504,7 @@ func (x *Community) String() string {
 func (*Community) ProtoMessage() {}
 
 func (x *Community) ProtoReflect() protoreflect.Message {
-	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[7]
+	mi := &file_lemmyscheduler_v1_lemmy_account_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -417,7 +517,7 @@ func (x *Community) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Community.ProtoReflect.Descriptor instead.
 func (*Community) Descriptor() ([]byte, []int) {
-	return file_lemmyscheduler_v1_lemmy_account_proto_rawDescGZIP(), []int{7}
+	return file_lemmyscheduler_v1_lemmy_account_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Community) GetName() string {
@@ -447,7 +547,7 @@ const file_lemmyscheduler_v1_lemmy_account_proto_rawDesc = "" +
 	"\x06status\x18\x01 \x01(\v2 .lemmyscheduler.v1.AccountStatusR\x06status\"\x19\n" +
 	"\x17GetAccountStatusRequest\"T\n" +
 	"\x18GetAccountStatusResponse\x128\n" +
-	"\x06status\x18\x01 \x01(\v2 .lemmyscheduler.v1.AccountStatusR\x06status\"\xcd\x02\n" +
+	"\x06status\x18\x01 \x01(\v2 .lemmyscheduler.v1.AccountStatusR\x06status\"\xb8\x03\n" +
 	"\rAccountStatus\x12\x1e\n" +
 	"\n" +
 	"configured\x18\x01 \x01(\bR\n" +
@@ -457,18 +557,25 @@ const file_lemmyscheduler_v1_lemmy_account_proto_rawDesc = "" +
 	"\rlast_login_ok\x18\x04 \x01(\bR\vlastLoginOk\x12(\n" +
 	"\x10last_login_error\x18\x05 \x01(\tR\x0elastLoginError\x12>\n" +
 	"\rlast_login_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\vlastLoginAt\x12O\n" +
-	"\x16last_scheduler_tick_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x13lastSchedulerTickAt\"\x18\n" +
+	"\x16last_scheduler_tick_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x13lastSchedulerTickAt\x12H\n" +
+	"\x12queue_paused_until\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x10queuePausedUntil\x12\x1f\n" +
+	"\vauth_failed\x18\t \x01(\bR\n" +
+	"authFailed\"\x14\n" +
+	"\x12ResumeQueueRequest\"O\n" +
+	"\x13ResumeQueueResponse\x128\n" +
+	"\x06status\x18\x01 \x01(\v2 .lemmyscheduler.v1.AccountStatusR\x06status\"\x18\n" +
 	"\x16ListCommunitiesRequest\"Y\n" +
 	"\x17ListCommunitiesResponse\x12>\n" +
 	"\vcommunities\x18\x01 \x03(\v2\x1c.lemmyscheduler.v1.CommunityR\vcommunities\"5\n" +
 	"\tCommunity\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title2\xc7\x02\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title2\xa5\x03\n" +
 	"\x13LemmyAccountService\x12Y\n" +
 	"\n" +
 	"SetAccount\x12$.lemmyscheduler.v1.SetAccountRequest\x1a%.lemmyscheduler.v1.SetAccountResponse\x12k\n" +
 	"\x10GetAccountStatus\x12*.lemmyscheduler.v1.GetAccountStatusRequest\x1a+.lemmyscheduler.v1.GetAccountStatusResponse\x12h\n" +
-	"\x0fListCommunities\x12).lemmyscheduler.v1.ListCommunitiesRequest\x1a*.lemmyscheduler.v1.ListCommunitiesResponseB\xe0\x01\n" +
+	"\x0fListCommunities\x12).lemmyscheduler.v1.ListCommunitiesRequest\x1a*.lemmyscheduler.v1.ListCommunitiesResponse\x12\\\n" +
+	"\vResumeQueue\x12%.lemmyscheduler.v1.ResumeQueueRequest\x1a&.lemmyscheduler.v1.ResumeQueueResponseB\xe0\x01\n" +
 	"\x15com.lemmyscheduler.v1B\x11LemmyAccountProtoP\x01ZOgithub.com/gumert/LemmyScheduler/backend/gen/lemmyscheduler/v1;lemmyschedulerv1\xa2\x02\x03LXX\xaa\x02\x11Lemmyscheduler.V1\xca\x02\x11Lemmyscheduler\\V1\xe2\x02\x1dLemmyscheduler\\V1\\GPBMetadata\xea\x02\x12Lemmyscheduler::V1b\x06proto3"
 
 var (
@@ -483,35 +590,41 @@ func file_lemmyscheduler_v1_lemmy_account_proto_rawDescGZIP() []byte {
 	return file_lemmyscheduler_v1_lemmy_account_proto_rawDescData
 }
 
-var file_lemmyscheduler_v1_lemmy_account_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_lemmyscheduler_v1_lemmy_account_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_lemmyscheduler_v1_lemmy_account_proto_goTypes = []any{
 	(*SetAccountRequest)(nil),        // 0: lemmyscheduler.v1.SetAccountRequest
 	(*SetAccountResponse)(nil),       // 1: lemmyscheduler.v1.SetAccountResponse
 	(*GetAccountStatusRequest)(nil),  // 2: lemmyscheduler.v1.GetAccountStatusRequest
 	(*GetAccountStatusResponse)(nil), // 3: lemmyscheduler.v1.GetAccountStatusResponse
 	(*AccountStatus)(nil),            // 4: lemmyscheduler.v1.AccountStatus
-	(*ListCommunitiesRequest)(nil),   // 5: lemmyscheduler.v1.ListCommunitiesRequest
-	(*ListCommunitiesResponse)(nil),  // 6: lemmyscheduler.v1.ListCommunitiesResponse
-	(*Community)(nil),                // 7: lemmyscheduler.v1.Community
-	(*timestamppb.Timestamp)(nil),    // 8: google.protobuf.Timestamp
+	(*ResumeQueueRequest)(nil),       // 5: lemmyscheduler.v1.ResumeQueueRequest
+	(*ResumeQueueResponse)(nil),      // 6: lemmyscheduler.v1.ResumeQueueResponse
+	(*ListCommunitiesRequest)(nil),   // 7: lemmyscheduler.v1.ListCommunitiesRequest
+	(*ListCommunitiesResponse)(nil),  // 8: lemmyscheduler.v1.ListCommunitiesResponse
+	(*Community)(nil),                // 9: lemmyscheduler.v1.Community
+	(*timestamppb.Timestamp)(nil),    // 10: google.protobuf.Timestamp
 }
 var file_lemmyscheduler_v1_lemmy_account_proto_depIdxs = []int32{
-	4, // 0: lemmyscheduler.v1.SetAccountResponse.status:type_name -> lemmyscheduler.v1.AccountStatus
-	4, // 1: lemmyscheduler.v1.GetAccountStatusResponse.status:type_name -> lemmyscheduler.v1.AccountStatus
-	8, // 2: lemmyscheduler.v1.AccountStatus.last_login_at:type_name -> google.protobuf.Timestamp
-	8, // 3: lemmyscheduler.v1.AccountStatus.last_scheduler_tick_at:type_name -> google.protobuf.Timestamp
-	7, // 4: lemmyscheduler.v1.ListCommunitiesResponse.communities:type_name -> lemmyscheduler.v1.Community
-	0, // 5: lemmyscheduler.v1.LemmyAccountService.SetAccount:input_type -> lemmyscheduler.v1.SetAccountRequest
-	2, // 6: lemmyscheduler.v1.LemmyAccountService.GetAccountStatus:input_type -> lemmyscheduler.v1.GetAccountStatusRequest
-	5, // 7: lemmyscheduler.v1.LemmyAccountService.ListCommunities:input_type -> lemmyscheduler.v1.ListCommunitiesRequest
-	1, // 8: lemmyscheduler.v1.LemmyAccountService.SetAccount:output_type -> lemmyscheduler.v1.SetAccountResponse
-	3, // 9: lemmyscheduler.v1.LemmyAccountService.GetAccountStatus:output_type -> lemmyscheduler.v1.GetAccountStatusResponse
-	6, // 10: lemmyscheduler.v1.LemmyAccountService.ListCommunities:output_type -> lemmyscheduler.v1.ListCommunitiesResponse
-	8, // [8:11] is the sub-list for method output_type
-	5, // [5:8] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	4,  // 0: lemmyscheduler.v1.SetAccountResponse.status:type_name -> lemmyscheduler.v1.AccountStatus
+	4,  // 1: lemmyscheduler.v1.GetAccountStatusResponse.status:type_name -> lemmyscheduler.v1.AccountStatus
+	10, // 2: lemmyscheduler.v1.AccountStatus.last_login_at:type_name -> google.protobuf.Timestamp
+	10, // 3: lemmyscheduler.v1.AccountStatus.last_scheduler_tick_at:type_name -> google.protobuf.Timestamp
+	10, // 4: lemmyscheduler.v1.AccountStatus.queue_paused_until:type_name -> google.protobuf.Timestamp
+	4,  // 5: lemmyscheduler.v1.ResumeQueueResponse.status:type_name -> lemmyscheduler.v1.AccountStatus
+	9,  // 6: lemmyscheduler.v1.ListCommunitiesResponse.communities:type_name -> lemmyscheduler.v1.Community
+	0,  // 7: lemmyscheduler.v1.LemmyAccountService.SetAccount:input_type -> lemmyscheduler.v1.SetAccountRequest
+	2,  // 8: lemmyscheduler.v1.LemmyAccountService.GetAccountStatus:input_type -> lemmyscheduler.v1.GetAccountStatusRequest
+	7,  // 9: lemmyscheduler.v1.LemmyAccountService.ListCommunities:input_type -> lemmyscheduler.v1.ListCommunitiesRequest
+	5,  // 10: lemmyscheduler.v1.LemmyAccountService.ResumeQueue:input_type -> lemmyscheduler.v1.ResumeQueueRequest
+	1,  // 11: lemmyscheduler.v1.LemmyAccountService.SetAccount:output_type -> lemmyscheduler.v1.SetAccountResponse
+	3,  // 12: lemmyscheduler.v1.LemmyAccountService.GetAccountStatus:output_type -> lemmyscheduler.v1.GetAccountStatusResponse
+	8,  // 13: lemmyscheduler.v1.LemmyAccountService.ListCommunities:output_type -> lemmyscheduler.v1.ListCommunitiesResponse
+	6,  // 14: lemmyscheduler.v1.LemmyAccountService.ResumeQueue:output_type -> lemmyscheduler.v1.ResumeQueueResponse
+	11, // [11:15] is the sub-list for method output_type
+	7,  // [7:11] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_lemmyscheduler_v1_lemmy_account_proto_init() }
@@ -525,7 +638,7 @@ func file_lemmyscheduler_v1_lemmy_account_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_lemmyscheduler_v1_lemmy_account_proto_rawDesc), len(file_lemmyscheduler_v1_lemmy_account_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

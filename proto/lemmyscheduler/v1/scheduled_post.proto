@@ -129,6 +129,54 @@ message BulkUpdateScheduledPostsResponse {
   repeated BulkSkippedPost skipped = 2;
 }
 
+enum AttemptOutcome {
+  ATTEMPT_OUTCOME_UNSPECIFIED = 0;
+  ATTEMPT_OUTCOME_STARTED = 1;
+  ATTEMPT_OUTCOME_POSTED = 2;
+  ATTEMPT_OUTCOME_NEEDS_REVIEW = 3;
+  ATTEMPT_OUTCOME_RECOVERED_ON_STARTUP = 4;
+}
+
+// PostAttempt is one publish attempt, read-only. The message is fixed text
+// written by the scheduler and never contains secrets.
+message PostAttempt {
+  int64 id = 1;
+  google.protobuf.Timestamp started_at = 2;
+  // Unset while the attempt is still open.
+  google.protobuf.Timestamp finished_at = 3;
+  AttemptOutcome outcome = 4;
+  string message = 5;
+}
+
+message ListPostAttemptsRequest {
+  int64 id = 1;
+}
+
+// Attempts are newest first.
+message ListPostAttemptsResponse {
+  repeated PostAttempt attempts = 1;
+}
+
+message MarkScheduledPostPostedRequest {
+  int64 id = 1;
+  // Optional address of the post that exists on Lemmy. Must be http or https.
+  string lemmy_post_url = 2;
+}
+
+message MarkScheduledPostPostedResponse {
+  ScheduledPost scheduled_post = 1;
+}
+
+message RescheduleScheduledPostRequest {
+  int64 id = 1;
+  // Must be in the future.
+  google.protobuf.Timestamp scheduled_at = 2;
+}
+
+message RescheduleScheduledPostResponse {
+  ScheduledPost scheduled_post = 1;
+}
+
 service ScheduledPostService {
   rpc CreateScheduledPost(CreateScheduledPostRequest) returns (CreateScheduledPostResponse);
   rpc GetScheduledPost(GetScheduledPostRequest) returns (GetScheduledPostResponse);
@@ -136,4 +184,13 @@ service ScheduledPostService {
   rpc UpdateScheduledPost(UpdateScheduledPostRequest) returns (UpdateScheduledPostResponse);
   rpc DeleteScheduledPost(DeleteScheduledPostRequest) returns (DeleteScheduledPostResponse);
   rpc BulkUpdateScheduledPosts(BulkUpdateScheduledPostsRequest) returns (BulkUpdateScheduledPostsResponse);
+  // ListPostAttempts returns the publish attempts of a post, newest first.
+  rpc ListPostAttempts(ListPostAttemptsRequest) returns (ListPostAttemptsResponse);
+  // MarkScheduledPostPosted is a recovery action for needs_review (or failed)
+  // posts: a human confirms the post exists on Lemmy. It never calls Lemmy.
+  rpc MarkScheduledPostPosted(MarkScheduledPostPostedRequest) returns (MarkScheduledPostPostedResponse);
+  // RescheduleScheduledPost is a recovery action for needs_review (or failed)
+  // posts: a human decides on another attempt at a future time. The scheduler
+  // then treats it like any other scheduled post.
+  rpc RescheduleScheduledPost(RescheduleScheduledPostRequest) returns (RescheduleScheduledPostResponse);
 }
