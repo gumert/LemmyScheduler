@@ -16,6 +16,10 @@ service LemmyAccountService {
   // NOT_FOUND when no account is configured and UNAVAILABLE when the instance
   // cannot be reached.
   rpc ListCommunities(ListCommunitiesRequest) returns (ListCommunitiesResponse);
+  // ResumeQueue clears the persisted queue pause. It fails with
+  // FAILED_PRECONDITION while authentication has failed (fix the account
+  // first) and NOT_FOUND when no account is configured.
+  rpc ResumeQueue(ResumeQueueRequest) returns (ResumeQueueResponse);
 }
 
 message SetAccountRequest {
@@ -45,6 +49,18 @@ message AccountStatus {
   google.protobuf.Timestamp last_login_at = 6;
   // Unset until the scheduler loop has ticked since the backend started.
   google.protobuf.Timestamp last_scheduler_tick_at = 7;
+  // Unset when the queue is not paused. May be in the past once the pause has
+  // expired; clients should compare it with the current time.
+  google.protobuf.Timestamp queue_paused_until = 8;
+  // True after Lemmy rejected the stored credentials. Nothing is posted until
+  // the account is saved again.
+  bool auth_failed = 9;
+}
+
+message ResumeQueueRequest {}
+
+message ResumeQueueResponse {
+  AccountStatus status = 1;
 }
 
 message ListCommunitiesRequest {}

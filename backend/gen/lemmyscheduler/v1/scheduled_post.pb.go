@@ -193,6 +193,61 @@ func (BulkSkipReason) EnumDescriptor() ([]byte, []int) {
 	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP(), []int{2}
 }
 
+type AttemptOutcome int32
+
+const (
+	AttemptOutcome_ATTEMPT_OUTCOME_UNSPECIFIED          AttemptOutcome = 0
+	AttemptOutcome_ATTEMPT_OUTCOME_STARTED              AttemptOutcome = 1
+	AttemptOutcome_ATTEMPT_OUTCOME_POSTED               AttemptOutcome = 2
+	AttemptOutcome_ATTEMPT_OUTCOME_NEEDS_REVIEW         AttemptOutcome = 3
+	AttemptOutcome_ATTEMPT_OUTCOME_RECOVERED_ON_STARTUP AttemptOutcome = 4
+)
+
+// Enum value maps for AttemptOutcome.
+var (
+	AttemptOutcome_name = map[int32]string{
+		0: "ATTEMPT_OUTCOME_UNSPECIFIED",
+		1: "ATTEMPT_OUTCOME_STARTED",
+		2: "ATTEMPT_OUTCOME_POSTED",
+		3: "ATTEMPT_OUTCOME_NEEDS_REVIEW",
+		4: "ATTEMPT_OUTCOME_RECOVERED_ON_STARTUP",
+	}
+	AttemptOutcome_value = map[string]int32{
+		"ATTEMPT_OUTCOME_UNSPECIFIED":          0,
+		"ATTEMPT_OUTCOME_STARTED":              1,
+		"ATTEMPT_OUTCOME_POSTED":               2,
+		"ATTEMPT_OUTCOME_NEEDS_REVIEW":         3,
+		"ATTEMPT_OUTCOME_RECOVERED_ON_STARTUP": 4,
+	}
+)
+
+func (x AttemptOutcome) Enum() *AttemptOutcome {
+	p := new(AttemptOutcome)
+	*p = x
+	return p
+}
+
+func (x AttemptOutcome) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AttemptOutcome) Descriptor() protoreflect.EnumDescriptor {
+	return file_lemmyscheduler_v1_scheduled_post_proto_enumTypes[3].Descriptor()
+}
+
+func (AttemptOutcome) Type() protoreflect.EnumType {
+	return &file_lemmyscheduler_v1_scheduled_post_proto_enumTypes[3]
+}
+
+func (x AttemptOutcome) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AttemptOutcome.Descriptor instead.
+func (AttemptOutcome) EnumDescriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP(), []int{3}
+}
+
 type ScheduledPost struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1139,6 +1194,368 @@ func (x *BulkUpdateScheduledPostsResponse) GetSkipped() []*BulkSkippedPost {
 	return nil
 }
 
+// PostAttempt is one publish attempt, read-only. The message is fixed text
+// written by the scheduler and never contains secrets.
+type PostAttempt struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	StartedAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	// Unset while the attempt is still open.
+	FinishedAt    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	Outcome       AttemptOutcome         `protobuf:"varint,4,opt,name=outcome,proto3,enum=lemmyscheduler.v1.AttemptOutcome" json:"outcome,omitempty"`
+	Message       string                 `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostAttempt) Reset() {
+	*x = PostAttempt{}
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostAttempt) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostAttempt) ProtoMessage() {}
+
+func (x *PostAttempt) ProtoReflect() protoreflect.Message {
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostAttempt.ProtoReflect.Descriptor instead.
+func (*PostAttempt) Descriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *PostAttempt) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *PostAttempt) GetStartedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartedAt
+	}
+	return nil
+}
+
+func (x *PostAttempt) GetFinishedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FinishedAt
+	}
+	return nil
+}
+
+func (x *PostAttempt) GetOutcome() AttemptOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return AttemptOutcome_ATTEMPT_OUTCOME_UNSPECIFIED
+}
+
+func (x *PostAttempt) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type ListPostAttemptsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPostAttemptsRequest) Reset() {
+	*x = ListPostAttemptsRequest{}
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPostAttemptsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPostAttemptsRequest) ProtoMessage() {}
+
+func (x *ListPostAttemptsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPostAttemptsRequest.ProtoReflect.Descriptor instead.
+func (*ListPostAttemptsRequest) Descriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListPostAttemptsRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+// Attempts are newest first.
+type ListPostAttemptsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Attempts      []*PostAttempt         `protobuf:"bytes,1,rep,name=attempts,proto3" json:"attempts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPostAttemptsResponse) Reset() {
+	*x = ListPostAttemptsResponse{}
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPostAttemptsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPostAttemptsResponse) ProtoMessage() {}
+
+func (x *ListPostAttemptsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPostAttemptsResponse.ProtoReflect.Descriptor instead.
+func (*ListPostAttemptsResponse) Descriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListPostAttemptsResponse) GetAttempts() []*PostAttempt {
+	if x != nil {
+		return x.Attempts
+	}
+	return nil
+}
+
+type MarkScheduledPostPostedRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Optional address of the post that exists on Lemmy. Must be http or https.
+	LemmyPostUrl  string `protobuf:"bytes,2,opt,name=lemmy_post_url,json=lemmyPostUrl,proto3" json:"lemmy_post_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarkScheduledPostPostedRequest) Reset() {
+	*x = MarkScheduledPostPostedRequest{}
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkScheduledPostPostedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkScheduledPostPostedRequest) ProtoMessage() {}
+
+func (x *MarkScheduledPostPostedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkScheduledPostPostedRequest.ProtoReflect.Descriptor instead.
+func (*MarkScheduledPostPostedRequest) Descriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *MarkScheduledPostPostedRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *MarkScheduledPostPostedRequest) GetLemmyPostUrl() string {
+	if x != nil {
+		return x.LemmyPostUrl
+	}
+	return ""
+}
+
+type MarkScheduledPostPostedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ScheduledPost *ScheduledPost         `protobuf:"bytes,1,opt,name=scheduled_post,json=scheduledPost,proto3" json:"scheduled_post,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarkScheduledPostPostedResponse) Reset() {
+	*x = MarkScheduledPostPostedResponse{}
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkScheduledPostPostedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkScheduledPostPostedResponse) ProtoMessage() {}
+
+func (x *MarkScheduledPostPostedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkScheduledPostPostedResponse.ProtoReflect.Descriptor instead.
+func (*MarkScheduledPostPostedResponse) Descriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *MarkScheduledPostPostedResponse) GetScheduledPost() *ScheduledPost {
+	if x != nil {
+		return x.ScheduledPost
+	}
+	return nil
+}
+
+type RescheduleScheduledPostRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Must be in the future.
+	ScheduledAt   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RescheduleScheduledPostRequest) Reset() {
+	*x = RescheduleScheduledPostRequest{}
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RescheduleScheduledPostRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RescheduleScheduledPostRequest) ProtoMessage() {}
+
+func (x *RescheduleScheduledPostRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RescheduleScheduledPostRequest.ProtoReflect.Descriptor instead.
+func (*RescheduleScheduledPostRequest) Descriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *RescheduleScheduledPostRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *RescheduleScheduledPostRequest) GetScheduledAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ScheduledAt
+	}
+	return nil
+}
+
+type RescheduleScheduledPostResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ScheduledPost *ScheduledPost         `protobuf:"bytes,1,opt,name=scheduled_post,json=scheduledPost,proto3" json:"scheduled_post,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RescheduleScheduledPostResponse) Reset() {
+	*x = RescheduleScheduledPostResponse{}
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RescheduleScheduledPostResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RescheduleScheduledPostResponse) ProtoMessage() {}
+
+func (x *RescheduleScheduledPostResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_lemmyscheduler_v1_scheduled_post_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RescheduleScheduledPostResponse.ProtoReflect.Descriptor instead.
+func (*RescheduleScheduledPostResponse) Descriptor() ([]byte, []int) {
+	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *RescheduleScheduledPostResponse) GetScheduledPost() *ScheduledPost {
+	if x != nil {
+		return x.ScheduledPost
+	}
+	return nil
+}
+
 var File_lemmyscheduler_v1_scheduled_post_proto protoreflect.FileDescriptor
 
 const file_lemmyscheduler_v1_scheduled_post_proto_rawDesc = "" +
@@ -1214,7 +1631,29 @@ const file_lemmyscheduler_v1_scheduled_post_proto_rawDesc = "" +
 	" BulkUpdateScheduledPostsResponse\x12\x1f\n" +
 	"\vupdated_ids\x18\x01 \x03(\x03R\n" +
 	"updatedIds\x12<\n" +
-	"\askipped\x18\x02 \x03(\v2\".lemmyscheduler.v1.BulkSkippedPostR\askipped*\xb3\x02\n" +
+	"\askipped\x18\x02 \x03(\v2\".lemmyscheduler.v1.BulkSkippedPostR\askipped\"\xec\x01\n" +
+	"\vPostAttempt\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x129\n" +
+	"\n" +
+	"started_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\x12;\n" +
+	"\vfinished_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"finishedAt\x12;\n" +
+	"\aoutcome\x18\x04 \x01(\x0e2!.lemmyscheduler.v1.AttemptOutcomeR\aoutcome\x12\x18\n" +
+	"\amessage\x18\x05 \x01(\tR\amessage\")\n" +
+	"\x17ListPostAttemptsRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"V\n" +
+	"\x18ListPostAttemptsResponse\x12:\n" +
+	"\battempts\x18\x01 \x03(\v2\x1e.lemmyscheduler.v1.PostAttemptR\battempts\"V\n" +
+	"\x1eMarkScheduledPostPostedRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12$\n" +
+	"\x0elemmy_post_url\x18\x02 \x01(\tR\flemmyPostUrl\"j\n" +
+	"\x1fMarkScheduledPostPostedResponse\x12G\n" +
+	"\x0escheduled_post\x18\x01 \x01(\v2 .lemmyscheduler.v1.ScheduledPostR\rscheduledPost\"o\n" +
+	"\x1eRescheduleScheduledPostRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12=\n" +
+	"\fscheduled_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vscheduledAt\"j\n" +
+	"\x1fRescheduleScheduledPostResponse\x12G\n" +
+	"\x0escheduled_post\x18\x01 \x01(\v2 .lemmyscheduler.v1.ScheduledPostR\rscheduledPost*\xb3\x02\n" +
 	"\x13ScheduledPostStatus\x12%\n" +
 	"!SCHEDULED_POST_STATUS_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bSCHEDULED_POST_STATUS_DRAFT\x10\x01\x12#\n" +
@@ -1235,14 +1674,23 @@ const file_lemmyscheduler_v1_scheduled_post_proto_rawDesc = "" +
 	"\x1cBULK_SKIP_REASON_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aBULK_SKIP_REASON_NOT_FOUND\x10\x01\x12!\n" +
 	"\x1dBULK_SKIP_REASON_WRONG_STATUS\x10\x02\x12\x1c\n" +
-	"\x18BULK_SKIP_REASON_OVERDUE\x10\x032\xde\x05\n" +
+	"\x18BULK_SKIP_REASON_OVERDUE\x10\x03*\xb6\x01\n" +
+	"\x0eAttemptOutcome\x12\x1f\n" +
+	"\x1bATTEMPT_OUTCOME_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17ATTEMPT_OUTCOME_STARTED\x10\x01\x12\x1a\n" +
+	"\x16ATTEMPT_OUTCOME_POSTED\x10\x02\x12 \n" +
+	"\x1cATTEMPT_OUTCOME_NEEDS_REVIEW\x10\x03\x12(\n" +
+	"$ATTEMPT_OUTCOME_RECOVERED_ON_STARTUP\x10\x042\xd1\b\n" +
 	"\x14ScheduledPostService\x12t\n" +
 	"\x13CreateScheduledPost\x12-.lemmyscheduler.v1.CreateScheduledPostRequest\x1a..lemmyscheduler.v1.CreateScheduledPostResponse\x12k\n" +
 	"\x10GetScheduledPost\x12*.lemmyscheduler.v1.GetScheduledPostRequest\x1a+.lemmyscheduler.v1.GetScheduledPostResponse\x12q\n" +
 	"\x12ListScheduledPosts\x12,.lemmyscheduler.v1.ListScheduledPostsRequest\x1a-.lemmyscheduler.v1.ListScheduledPostsResponse\x12t\n" +
 	"\x13UpdateScheduledPost\x12-.lemmyscheduler.v1.UpdateScheduledPostRequest\x1a..lemmyscheduler.v1.UpdateScheduledPostResponse\x12t\n" +
 	"\x13DeleteScheduledPost\x12-.lemmyscheduler.v1.DeleteScheduledPostRequest\x1a..lemmyscheduler.v1.DeleteScheduledPostResponse\x12\x83\x01\n" +
-	"\x18BulkUpdateScheduledPosts\x122.lemmyscheduler.v1.BulkUpdateScheduledPostsRequest\x1a3.lemmyscheduler.v1.BulkUpdateScheduledPostsResponseB\xe1\x01\n" +
+	"\x18BulkUpdateScheduledPosts\x122.lemmyscheduler.v1.BulkUpdateScheduledPostsRequest\x1a3.lemmyscheduler.v1.BulkUpdateScheduledPostsResponse\x12k\n" +
+	"\x10ListPostAttempts\x12*.lemmyscheduler.v1.ListPostAttemptsRequest\x1a+.lemmyscheduler.v1.ListPostAttemptsResponse\x12\x80\x01\n" +
+	"\x17MarkScheduledPostPosted\x121.lemmyscheduler.v1.MarkScheduledPostPostedRequest\x1a2.lemmyscheduler.v1.MarkScheduledPostPostedResponse\x12\x80\x01\n" +
+	"\x17RescheduleScheduledPost\x121.lemmyscheduler.v1.RescheduleScheduledPostRequest\x1a2.lemmyscheduler.v1.RescheduleScheduledPostResponseB\xe1\x01\n" +
 	"\x15com.lemmyscheduler.v1B\x12ScheduledPostProtoP\x01ZOgithub.com/gumert/LemmyScheduler/backend/gen/lemmyscheduler/v1;lemmyschedulerv1\xa2\x02\x03LXX\xaa\x02\x11Lemmyscheduler.V1\xca\x02\x11Lemmyscheduler\\V1\xe2\x02\x1dLemmyscheduler\\V1\\GPBMetadata\xea\x02\x12Lemmyscheduler::V1b\x06proto3"
 
 var (
@@ -1257,68 +1705,89 @@ func file_lemmyscheduler_v1_scheduled_post_proto_rawDescGZIP() []byte {
 	return file_lemmyscheduler_v1_scheduled_post_proto_rawDescData
 }
 
-var file_lemmyscheduler_v1_scheduled_post_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_lemmyscheduler_v1_scheduled_post_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_lemmyscheduler_v1_scheduled_post_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_lemmyscheduler_v1_scheduled_post_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_lemmyscheduler_v1_scheduled_post_proto_goTypes = []any{
 	(ScheduledPostStatus)(0),                 // 0: lemmyscheduler.v1.ScheduledPostStatus
 	(BulkAction)(0),                          // 1: lemmyscheduler.v1.BulkAction
 	(BulkSkipReason)(0),                      // 2: lemmyscheduler.v1.BulkSkipReason
-	(*ScheduledPost)(nil),                    // 3: lemmyscheduler.v1.ScheduledPost
-	(*PostImage)(nil),                        // 4: lemmyscheduler.v1.PostImage
-	(*ScheduledPostInput)(nil),               // 5: lemmyscheduler.v1.ScheduledPostInput
-	(*CreateScheduledPostRequest)(nil),       // 6: lemmyscheduler.v1.CreateScheduledPostRequest
-	(*CreateScheduledPostResponse)(nil),      // 7: lemmyscheduler.v1.CreateScheduledPostResponse
-	(*GetScheduledPostRequest)(nil),          // 8: lemmyscheduler.v1.GetScheduledPostRequest
-	(*GetScheduledPostResponse)(nil),         // 9: lemmyscheduler.v1.GetScheduledPostResponse
-	(*ListScheduledPostsRequest)(nil),        // 10: lemmyscheduler.v1.ListScheduledPostsRequest
-	(*ListScheduledPostsResponse)(nil),       // 11: lemmyscheduler.v1.ListScheduledPostsResponse
-	(*UpdateScheduledPostRequest)(nil),       // 12: lemmyscheduler.v1.UpdateScheduledPostRequest
-	(*UpdateScheduledPostResponse)(nil),      // 13: lemmyscheduler.v1.UpdateScheduledPostResponse
-	(*DeleteScheduledPostRequest)(nil),       // 14: lemmyscheduler.v1.DeleteScheduledPostRequest
-	(*DeleteScheduledPostResponse)(nil),      // 15: lemmyscheduler.v1.DeleteScheduledPostResponse
-	(*BulkUpdateScheduledPostsRequest)(nil),  // 16: lemmyscheduler.v1.BulkUpdateScheduledPostsRequest
-	(*BulkSkippedPost)(nil),                  // 17: lemmyscheduler.v1.BulkSkippedPost
-	(*BulkUpdateScheduledPostsResponse)(nil), // 18: lemmyscheduler.v1.BulkUpdateScheduledPostsResponse
-	(*timestamppb.Timestamp)(nil),            // 19: google.protobuf.Timestamp
+	(AttemptOutcome)(0),                      // 3: lemmyscheduler.v1.AttemptOutcome
+	(*ScheduledPost)(nil),                    // 4: lemmyscheduler.v1.ScheduledPost
+	(*PostImage)(nil),                        // 5: lemmyscheduler.v1.PostImage
+	(*ScheduledPostInput)(nil),               // 6: lemmyscheduler.v1.ScheduledPostInput
+	(*CreateScheduledPostRequest)(nil),       // 7: lemmyscheduler.v1.CreateScheduledPostRequest
+	(*CreateScheduledPostResponse)(nil),      // 8: lemmyscheduler.v1.CreateScheduledPostResponse
+	(*GetScheduledPostRequest)(nil),          // 9: lemmyscheduler.v1.GetScheduledPostRequest
+	(*GetScheduledPostResponse)(nil),         // 10: lemmyscheduler.v1.GetScheduledPostResponse
+	(*ListScheduledPostsRequest)(nil),        // 11: lemmyscheduler.v1.ListScheduledPostsRequest
+	(*ListScheduledPostsResponse)(nil),       // 12: lemmyscheduler.v1.ListScheduledPostsResponse
+	(*UpdateScheduledPostRequest)(nil),       // 13: lemmyscheduler.v1.UpdateScheduledPostRequest
+	(*UpdateScheduledPostResponse)(nil),      // 14: lemmyscheduler.v1.UpdateScheduledPostResponse
+	(*DeleteScheduledPostRequest)(nil),       // 15: lemmyscheduler.v1.DeleteScheduledPostRequest
+	(*DeleteScheduledPostResponse)(nil),      // 16: lemmyscheduler.v1.DeleteScheduledPostResponse
+	(*BulkUpdateScheduledPostsRequest)(nil),  // 17: lemmyscheduler.v1.BulkUpdateScheduledPostsRequest
+	(*BulkSkippedPost)(nil),                  // 18: lemmyscheduler.v1.BulkSkippedPost
+	(*BulkUpdateScheduledPostsResponse)(nil), // 19: lemmyscheduler.v1.BulkUpdateScheduledPostsResponse
+	(*PostAttempt)(nil),                      // 20: lemmyscheduler.v1.PostAttempt
+	(*ListPostAttemptsRequest)(nil),          // 21: lemmyscheduler.v1.ListPostAttemptsRequest
+	(*ListPostAttemptsResponse)(nil),         // 22: lemmyscheduler.v1.ListPostAttemptsResponse
+	(*MarkScheduledPostPostedRequest)(nil),   // 23: lemmyscheduler.v1.MarkScheduledPostPostedRequest
+	(*MarkScheduledPostPostedResponse)(nil),  // 24: lemmyscheduler.v1.MarkScheduledPostPostedResponse
+	(*RescheduleScheduledPostRequest)(nil),   // 25: lemmyscheduler.v1.RescheduleScheduledPostRequest
+	(*RescheduleScheduledPostResponse)(nil),  // 26: lemmyscheduler.v1.RescheduleScheduledPostResponse
+	(*timestamppb.Timestamp)(nil),            // 27: google.protobuf.Timestamp
 }
 var file_lemmyscheduler_v1_scheduled_post_proto_depIdxs = []int32{
 	0,  // 0: lemmyscheduler.v1.ScheduledPost.status:type_name -> lemmyscheduler.v1.ScheduledPostStatus
-	19, // 1: lemmyscheduler.v1.ScheduledPost.scheduled_at:type_name -> google.protobuf.Timestamp
-	19, // 2: lemmyscheduler.v1.ScheduledPost.posted_at:type_name -> google.protobuf.Timestamp
-	19, // 3: lemmyscheduler.v1.ScheduledPost.created_at:type_name -> google.protobuf.Timestamp
-	19, // 4: lemmyscheduler.v1.ScheduledPost.updated_at:type_name -> google.protobuf.Timestamp
-	4,  // 5: lemmyscheduler.v1.ScheduledPost.title_image:type_name -> lemmyscheduler.v1.PostImage
-	4,  // 6: lemmyscheduler.v1.ScheduledPost.images:type_name -> lemmyscheduler.v1.PostImage
-	19, // 7: lemmyscheduler.v1.PostImage.created_at:type_name -> google.protobuf.Timestamp
+	27, // 1: lemmyscheduler.v1.ScheduledPost.scheduled_at:type_name -> google.protobuf.Timestamp
+	27, // 2: lemmyscheduler.v1.ScheduledPost.posted_at:type_name -> google.protobuf.Timestamp
+	27, // 3: lemmyscheduler.v1.ScheduledPost.created_at:type_name -> google.protobuf.Timestamp
+	27, // 4: lemmyscheduler.v1.ScheduledPost.updated_at:type_name -> google.protobuf.Timestamp
+	5,  // 5: lemmyscheduler.v1.ScheduledPost.title_image:type_name -> lemmyscheduler.v1.PostImage
+	5,  // 6: lemmyscheduler.v1.ScheduledPost.images:type_name -> lemmyscheduler.v1.PostImage
+	27, // 7: lemmyscheduler.v1.PostImage.created_at:type_name -> google.protobuf.Timestamp
 	0,  // 8: lemmyscheduler.v1.ScheduledPostInput.status:type_name -> lemmyscheduler.v1.ScheduledPostStatus
-	19, // 9: lemmyscheduler.v1.ScheduledPostInput.scheduled_at:type_name -> google.protobuf.Timestamp
-	5,  // 10: lemmyscheduler.v1.CreateScheduledPostRequest.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPostInput
-	3,  // 11: lemmyscheduler.v1.CreateScheduledPostResponse.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPost
-	3,  // 12: lemmyscheduler.v1.GetScheduledPostResponse.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPost
+	27, // 9: lemmyscheduler.v1.ScheduledPostInput.scheduled_at:type_name -> google.protobuf.Timestamp
+	6,  // 10: lemmyscheduler.v1.CreateScheduledPostRequest.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPostInput
+	4,  // 11: lemmyscheduler.v1.CreateScheduledPostResponse.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPost
+	4,  // 12: lemmyscheduler.v1.GetScheduledPostResponse.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPost
 	0,  // 13: lemmyscheduler.v1.ListScheduledPostsRequest.statuses:type_name -> lemmyscheduler.v1.ScheduledPostStatus
-	3,  // 14: lemmyscheduler.v1.ListScheduledPostsResponse.scheduled_posts:type_name -> lemmyscheduler.v1.ScheduledPost
-	5,  // 15: lemmyscheduler.v1.UpdateScheduledPostRequest.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPostInput
-	3,  // 16: lemmyscheduler.v1.UpdateScheduledPostResponse.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPost
+	4,  // 14: lemmyscheduler.v1.ListScheduledPostsResponse.scheduled_posts:type_name -> lemmyscheduler.v1.ScheduledPost
+	6,  // 15: lemmyscheduler.v1.UpdateScheduledPostRequest.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPostInput
+	4,  // 16: lemmyscheduler.v1.UpdateScheduledPostResponse.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPost
 	1,  // 17: lemmyscheduler.v1.BulkUpdateScheduledPostsRequest.action:type_name -> lemmyscheduler.v1.BulkAction
 	2,  // 18: lemmyscheduler.v1.BulkSkippedPost.reason:type_name -> lemmyscheduler.v1.BulkSkipReason
-	17, // 19: lemmyscheduler.v1.BulkUpdateScheduledPostsResponse.skipped:type_name -> lemmyscheduler.v1.BulkSkippedPost
-	6,  // 20: lemmyscheduler.v1.ScheduledPostService.CreateScheduledPost:input_type -> lemmyscheduler.v1.CreateScheduledPostRequest
-	8,  // 21: lemmyscheduler.v1.ScheduledPostService.GetScheduledPost:input_type -> lemmyscheduler.v1.GetScheduledPostRequest
-	10, // 22: lemmyscheduler.v1.ScheduledPostService.ListScheduledPosts:input_type -> lemmyscheduler.v1.ListScheduledPostsRequest
-	12, // 23: lemmyscheduler.v1.ScheduledPostService.UpdateScheduledPost:input_type -> lemmyscheduler.v1.UpdateScheduledPostRequest
-	14, // 24: lemmyscheduler.v1.ScheduledPostService.DeleteScheduledPost:input_type -> lemmyscheduler.v1.DeleteScheduledPostRequest
-	16, // 25: lemmyscheduler.v1.ScheduledPostService.BulkUpdateScheduledPosts:input_type -> lemmyscheduler.v1.BulkUpdateScheduledPostsRequest
-	7,  // 26: lemmyscheduler.v1.ScheduledPostService.CreateScheduledPost:output_type -> lemmyscheduler.v1.CreateScheduledPostResponse
-	9,  // 27: lemmyscheduler.v1.ScheduledPostService.GetScheduledPost:output_type -> lemmyscheduler.v1.GetScheduledPostResponse
-	11, // 28: lemmyscheduler.v1.ScheduledPostService.ListScheduledPosts:output_type -> lemmyscheduler.v1.ListScheduledPostsResponse
-	13, // 29: lemmyscheduler.v1.ScheduledPostService.UpdateScheduledPost:output_type -> lemmyscheduler.v1.UpdateScheduledPostResponse
-	15, // 30: lemmyscheduler.v1.ScheduledPostService.DeleteScheduledPost:output_type -> lemmyscheduler.v1.DeleteScheduledPostResponse
-	18, // 31: lemmyscheduler.v1.ScheduledPostService.BulkUpdateScheduledPosts:output_type -> lemmyscheduler.v1.BulkUpdateScheduledPostsResponse
-	26, // [26:32] is the sub-list for method output_type
-	20, // [20:26] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	18, // 19: lemmyscheduler.v1.BulkUpdateScheduledPostsResponse.skipped:type_name -> lemmyscheduler.v1.BulkSkippedPost
+	27, // 20: lemmyscheduler.v1.PostAttempt.started_at:type_name -> google.protobuf.Timestamp
+	27, // 21: lemmyscheduler.v1.PostAttempt.finished_at:type_name -> google.protobuf.Timestamp
+	3,  // 22: lemmyscheduler.v1.PostAttempt.outcome:type_name -> lemmyscheduler.v1.AttemptOutcome
+	20, // 23: lemmyscheduler.v1.ListPostAttemptsResponse.attempts:type_name -> lemmyscheduler.v1.PostAttempt
+	4,  // 24: lemmyscheduler.v1.MarkScheduledPostPostedResponse.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPost
+	27, // 25: lemmyscheduler.v1.RescheduleScheduledPostRequest.scheduled_at:type_name -> google.protobuf.Timestamp
+	4,  // 26: lemmyscheduler.v1.RescheduleScheduledPostResponse.scheduled_post:type_name -> lemmyscheduler.v1.ScheduledPost
+	7,  // 27: lemmyscheduler.v1.ScheduledPostService.CreateScheduledPost:input_type -> lemmyscheduler.v1.CreateScheduledPostRequest
+	9,  // 28: lemmyscheduler.v1.ScheduledPostService.GetScheduledPost:input_type -> lemmyscheduler.v1.GetScheduledPostRequest
+	11, // 29: lemmyscheduler.v1.ScheduledPostService.ListScheduledPosts:input_type -> lemmyscheduler.v1.ListScheduledPostsRequest
+	13, // 30: lemmyscheduler.v1.ScheduledPostService.UpdateScheduledPost:input_type -> lemmyscheduler.v1.UpdateScheduledPostRequest
+	15, // 31: lemmyscheduler.v1.ScheduledPostService.DeleteScheduledPost:input_type -> lemmyscheduler.v1.DeleteScheduledPostRequest
+	17, // 32: lemmyscheduler.v1.ScheduledPostService.BulkUpdateScheduledPosts:input_type -> lemmyscheduler.v1.BulkUpdateScheduledPostsRequest
+	21, // 33: lemmyscheduler.v1.ScheduledPostService.ListPostAttempts:input_type -> lemmyscheduler.v1.ListPostAttemptsRequest
+	23, // 34: lemmyscheduler.v1.ScheduledPostService.MarkScheduledPostPosted:input_type -> lemmyscheduler.v1.MarkScheduledPostPostedRequest
+	25, // 35: lemmyscheduler.v1.ScheduledPostService.RescheduleScheduledPost:input_type -> lemmyscheduler.v1.RescheduleScheduledPostRequest
+	8,  // 36: lemmyscheduler.v1.ScheduledPostService.CreateScheduledPost:output_type -> lemmyscheduler.v1.CreateScheduledPostResponse
+	10, // 37: lemmyscheduler.v1.ScheduledPostService.GetScheduledPost:output_type -> lemmyscheduler.v1.GetScheduledPostResponse
+	12, // 38: lemmyscheduler.v1.ScheduledPostService.ListScheduledPosts:output_type -> lemmyscheduler.v1.ListScheduledPostsResponse
+	14, // 39: lemmyscheduler.v1.ScheduledPostService.UpdateScheduledPost:output_type -> lemmyscheduler.v1.UpdateScheduledPostResponse
+	16, // 40: lemmyscheduler.v1.ScheduledPostService.DeleteScheduledPost:output_type -> lemmyscheduler.v1.DeleteScheduledPostResponse
+	19, // 41: lemmyscheduler.v1.ScheduledPostService.BulkUpdateScheduledPosts:output_type -> lemmyscheduler.v1.BulkUpdateScheduledPostsResponse
+	22, // 42: lemmyscheduler.v1.ScheduledPostService.ListPostAttempts:output_type -> lemmyscheduler.v1.ListPostAttemptsResponse
+	24, // 43: lemmyscheduler.v1.ScheduledPostService.MarkScheduledPostPosted:output_type -> lemmyscheduler.v1.MarkScheduledPostPostedResponse
+	26, // 44: lemmyscheduler.v1.ScheduledPostService.RescheduleScheduledPost:output_type -> lemmyscheduler.v1.RescheduleScheduledPostResponse
+	36, // [36:45] is the sub-list for method output_type
+	27, // [27:36] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_lemmyscheduler_v1_scheduled_post_proto_init() }
@@ -1331,8 +1800,8 @@ func file_lemmyscheduler_v1_scheduled_post_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_lemmyscheduler_v1_scheduled_post_proto_rawDesc), len(file_lemmyscheduler_v1_scheduled_post_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   16,
+			NumEnums:      4,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

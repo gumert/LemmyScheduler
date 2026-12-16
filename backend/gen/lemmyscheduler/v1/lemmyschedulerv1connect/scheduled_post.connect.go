@@ -51,6 +51,15 @@ const (
 	// ScheduledPostServiceBulkUpdateScheduledPostsProcedure is the fully-qualified name of the
 	// ScheduledPostService's BulkUpdateScheduledPosts RPC.
 	ScheduledPostServiceBulkUpdateScheduledPostsProcedure = "/lemmyscheduler.v1.ScheduledPostService/BulkUpdateScheduledPosts"
+	// ScheduledPostServiceListPostAttemptsProcedure is the fully-qualified name of the
+	// ScheduledPostService's ListPostAttempts RPC.
+	ScheduledPostServiceListPostAttemptsProcedure = "/lemmyscheduler.v1.ScheduledPostService/ListPostAttempts"
+	// ScheduledPostServiceMarkScheduledPostPostedProcedure is the fully-qualified name of the
+	// ScheduledPostService's MarkScheduledPostPosted RPC.
+	ScheduledPostServiceMarkScheduledPostPostedProcedure = "/lemmyscheduler.v1.ScheduledPostService/MarkScheduledPostPosted"
+	// ScheduledPostServiceRescheduleScheduledPostProcedure is the fully-qualified name of the
+	// ScheduledPostService's RescheduleScheduledPost RPC.
+	ScheduledPostServiceRescheduleScheduledPostProcedure = "/lemmyscheduler.v1.ScheduledPostService/RescheduleScheduledPost"
 )
 
 // ScheduledPostServiceClient is a client for the lemmyscheduler.v1.ScheduledPostService service.
@@ -61,6 +70,15 @@ type ScheduledPostServiceClient interface {
 	UpdateScheduledPost(context.Context, *connect.Request[v1.UpdateScheduledPostRequest]) (*connect.Response[v1.UpdateScheduledPostResponse], error)
 	DeleteScheduledPost(context.Context, *connect.Request[v1.DeleteScheduledPostRequest]) (*connect.Response[v1.DeleteScheduledPostResponse], error)
 	BulkUpdateScheduledPosts(context.Context, *connect.Request[v1.BulkUpdateScheduledPostsRequest]) (*connect.Response[v1.BulkUpdateScheduledPostsResponse], error)
+	// ListPostAttempts returns the publish attempts of a post, newest first.
+	ListPostAttempts(context.Context, *connect.Request[v1.ListPostAttemptsRequest]) (*connect.Response[v1.ListPostAttemptsResponse], error)
+	// MarkScheduledPostPosted is a recovery action for needs_review (or failed)
+	// posts: a human confirms the post exists on Lemmy. It never calls Lemmy.
+	MarkScheduledPostPosted(context.Context, *connect.Request[v1.MarkScheduledPostPostedRequest]) (*connect.Response[v1.MarkScheduledPostPostedResponse], error)
+	// RescheduleScheduledPost is a recovery action for needs_review (or failed)
+	// posts: a human decides on another attempt at a future time. The scheduler
+	// then treats it like any other scheduled post.
+	RescheduleScheduledPost(context.Context, *connect.Request[v1.RescheduleScheduledPostRequest]) (*connect.Response[v1.RescheduleScheduledPostResponse], error)
 }
 
 // NewScheduledPostServiceClient constructs a client for the lemmyscheduler.v1.ScheduledPostService
@@ -110,6 +128,24 @@ func NewScheduledPostServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(scheduledPostServiceMethods.ByName("BulkUpdateScheduledPosts")),
 			connect.WithClientOptions(opts...),
 		),
+		listPostAttempts: connect.NewClient[v1.ListPostAttemptsRequest, v1.ListPostAttemptsResponse](
+			httpClient,
+			baseURL+ScheduledPostServiceListPostAttemptsProcedure,
+			connect.WithSchema(scheduledPostServiceMethods.ByName("ListPostAttempts")),
+			connect.WithClientOptions(opts...),
+		),
+		markScheduledPostPosted: connect.NewClient[v1.MarkScheduledPostPostedRequest, v1.MarkScheduledPostPostedResponse](
+			httpClient,
+			baseURL+ScheduledPostServiceMarkScheduledPostPostedProcedure,
+			connect.WithSchema(scheduledPostServiceMethods.ByName("MarkScheduledPostPosted")),
+			connect.WithClientOptions(opts...),
+		),
+		rescheduleScheduledPost: connect.NewClient[v1.RescheduleScheduledPostRequest, v1.RescheduleScheduledPostResponse](
+			httpClient,
+			baseURL+ScheduledPostServiceRescheduleScheduledPostProcedure,
+			connect.WithSchema(scheduledPostServiceMethods.ByName("RescheduleScheduledPost")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -121,6 +157,9 @@ type scheduledPostServiceClient struct {
 	updateScheduledPost      *connect.Client[v1.UpdateScheduledPostRequest, v1.UpdateScheduledPostResponse]
 	deleteScheduledPost      *connect.Client[v1.DeleteScheduledPostRequest, v1.DeleteScheduledPostResponse]
 	bulkUpdateScheduledPosts *connect.Client[v1.BulkUpdateScheduledPostsRequest, v1.BulkUpdateScheduledPostsResponse]
+	listPostAttempts         *connect.Client[v1.ListPostAttemptsRequest, v1.ListPostAttemptsResponse]
+	markScheduledPostPosted  *connect.Client[v1.MarkScheduledPostPostedRequest, v1.MarkScheduledPostPostedResponse]
+	rescheduleScheduledPost  *connect.Client[v1.RescheduleScheduledPostRequest, v1.RescheduleScheduledPostResponse]
 }
 
 // CreateScheduledPost calls lemmyscheduler.v1.ScheduledPostService.CreateScheduledPost.
@@ -153,6 +192,21 @@ func (c *scheduledPostServiceClient) BulkUpdateScheduledPosts(ctx context.Contex
 	return c.bulkUpdateScheduledPosts.CallUnary(ctx, req)
 }
 
+// ListPostAttempts calls lemmyscheduler.v1.ScheduledPostService.ListPostAttempts.
+func (c *scheduledPostServiceClient) ListPostAttempts(ctx context.Context, req *connect.Request[v1.ListPostAttemptsRequest]) (*connect.Response[v1.ListPostAttemptsResponse], error) {
+	return c.listPostAttempts.CallUnary(ctx, req)
+}
+
+// MarkScheduledPostPosted calls lemmyscheduler.v1.ScheduledPostService.MarkScheduledPostPosted.
+func (c *scheduledPostServiceClient) MarkScheduledPostPosted(ctx context.Context, req *connect.Request[v1.MarkScheduledPostPostedRequest]) (*connect.Response[v1.MarkScheduledPostPostedResponse], error) {
+	return c.markScheduledPostPosted.CallUnary(ctx, req)
+}
+
+// RescheduleScheduledPost calls lemmyscheduler.v1.ScheduledPostService.RescheduleScheduledPost.
+func (c *scheduledPostServiceClient) RescheduleScheduledPost(ctx context.Context, req *connect.Request[v1.RescheduleScheduledPostRequest]) (*connect.Response[v1.RescheduleScheduledPostResponse], error) {
+	return c.rescheduleScheduledPost.CallUnary(ctx, req)
+}
+
 // ScheduledPostServiceHandler is an implementation of the lemmyscheduler.v1.ScheduledPostService
 // service.
 type ScheduledPostServiceHandler interface {
@@ -162,6 +216,15 @@ type ScheduledPostServiceHandler interface {
 	UpdateScheduledPost(context.Context, *connect.Request[v1.UpdateScheduledPostRequest]) (*connect.Response[v1.UpdateScheduledPostResponse], error)
 	DeleteScheduledPost(context.Context, *connect.Request[v1.DeleteScheduledPostRequest]) (*connect.Response[v1.DeleteScheduledPostResponse], error)
 	BulkUpdateScheduledPosts(context.Context, *connect.Request[v1.BulkUpdateScheduledPostsRequest]) (*connect.Response[v1.BulkUpdateScheduledPostsResponse], error)
+	// ListPostAttempts returns the publish attempts of a post, newest first.
+	ListPostAttempts(context.Context, *connect.Request[v1.ListPostAttemptsRequest]) (*connect.Response[v1.ListPostAttemptsResponse], error)
+	// MarkScheduledPostPosted is a recovery action for needs_review (or failed)
+	// posts: a human confirms the post exists on Lemmy. It never calls Lemmy.
+	MarkScheduledPostPosted(context.Context, *connect.Request[v1.MarkScheduledPostPostedRequest]) (*connect.Response[v1.MarkScheduledPostPostedResponse], error)
+	// RescheduleScheduledPost is a recovery action for needs_review (or failed)
+	// posts: a human decides on another attempt at a future time. The scheduler
+	// then treats it like any other scheduled post.
+	RescheduleScheduledPost(context.Context, *connect.Request[v1.RescheduleScheduledPostRequest]) (*connect.Response[v1.RescheduleScheduledPostResponse], error)
 }
 
 // NewScheduledPostServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -207,6 +270,24 @@ func NewScheduledPostServiceHandler(svc ScheduledPostServiceHandler, opts ...con
 		connect.WithSchema(scheduledPostServiceMethods.ByName("BulkUpdateScheduledPosts")),
 		connect.WithHandlerOptions(opts...),
 	)
+	scheduledPostServiceListPostAttemptsHandler := connect.NewUnaryHandler(
+		ScheduledPostServiceListPostAttemptsProcedure,
+		svc.ListPostAttempts,
+		connect.WithSchema(scheduledPostServiceMethods.ByName("ListPostAttempts")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scheduledPostServiceMarkScheduledPostPostedHandler := connect.NewUnaryHandler(
+		ScheduledPostServiceMarkScheduledPostPostedProcedure,
+		svc.MarkScheduledPostPosted,
+		connect.WithSchema(scheduledPostServiceMethods.ByName("MarkScheduledPostPosted")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scheduledPostServiceRescheduleScheduledPostHandler := connect.NewUnaryHandler(
+		ScheduledPostServiceRescheduleScheduledPostProcedure,
+		svc.RescheduleScheduledPost,
+		connect.WithSchema(scheduledPostServiceMethods.ByName("RescheduleScheduledPost")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/lemmyscheduler.v1.ScheduledPostService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ScheduledPostServiceCreateScheduledPostProcedure:
@@ -221,6 +302,12 @@ func NewScheduledPostServiceHandler(svc ScheduledPostServiceHandler, opts ...con
 			scheduledPostServiceDeleteScheduledPostHandler.ServeHTTP(w, r)
 		case ScheduledPostServiceBulkUpdateScheduledPostsProcedure:
 			scheduledPostServiceBulkUpdateScheduledPostsHandler.ServeHTTP(w, r)
+		case ScheduledPostServiceListPostAttemptsProcedure:
+			scheduledPostServiceListPostAttemptsHandler.ServeHTTP(w, r)
+		case ScheduledPostServiceMarkScheduledPostPostedProcedure:
+			scheduledPostServiceMarkScheduledPostPostedHandler.ServeHTTP(w, r)
+		case ScheduledPostServiceRescheduleScheduledPostProcedure:
+			scheduledPostServiceRescheduleScheduledPostHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -252,4 +339,16 @@ func (UnimplementedScheduledPostServiceHandler) DeleteScheduledPost(context.Cont
 
 func (UnimplementedScheduledPostServiceHandler) BulkUpdateScheduledPosts(context.Context, *connect.Request[v1.BulkUpdateScheduledPostsRequest]) (*connect.Response[v1.BulkUpdateScheduledPostsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lemmyscheduler.v1.ScheduledPostService.BulkUpdateScheduledPosts is not implemented"))
+}
+
+func (UnimplementedScheduledPostServiceHandler) ListPostAttempts(context.Context, *connect.Request[v1.ListPostAttemptsRequest]) (*connect.Response[v1.ListPostAttemptsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lemmyscheduler.v1.ScheduledPostService.ListPostAttempts is not implemented"))
+}
+
+func (UnimplementedScheduledPostServiceHandler) MarkScheduledPostPosted(context.Context, *connect.Request[v1.MarkScheduledPostPostedRequest]) (*connect.Response[v1.MarkScheduledPostPostedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lemmyscheduler.v1.ScheduledPostService.MarkScheduledPostPosted is not implemented"))
+}
+
+func (UnimplementedScheduledPostServiceHandler) RescheduleScheduledPost(context.Context, *connect.Request[v1.RescheduleScheduledPostRequest]) (*connect.Response[v1.RescheduleScheduledPostResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lemmyscheduler.v1.ScheduledPostService.RescheduleScheduledPost is not implemented"))
 }

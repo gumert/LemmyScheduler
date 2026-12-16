@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
 
 import {
   createBodyImage,
@@ -16,6 +17,7 @@ import {
 import { bodyImageIds, insertImageToken, orphanedImageIds, removeImageToken } from "../body-images";
 import { describeApiError, fieldErrorFor, type FieldErrors } from "../errors";
 import { ScheduledPostStatus, type ScheduledPost } from "../gen/lemmyscheduler/v1/scheduled_post_pb";
+import { requestHealthRefresh } from "../health";
 import { checkBodyImageCount, checkImageFile } from "../images";
 import { isEditable, readOnlyReason, statusActions, statusClass, statusLabel, type StatusAction } from "../status";
 import {
@@ -24,6 +26,7 @@ import {
   isFuture,
   localInputToTimestamp,
   localZoneName,
+  MISSING_LOCAL_TIME,
   timestampToLocalInput,
 } from "../time";
 import { isHttpUrl, urlProblem } from "../url";
@@ -32,12 +35,13 @@ import { usePendingImage } from "../use-pending-image";
 import { BodyImageList } from "./body-image-list";
 import { BodyPreview } from "./body-preview";
 import { Field } from "./field";
+import { AttemptHistory } from "./attempt-history";
+import { RecoveryPanel } from "./recovery-panel";
 import { PostActions } from "./post-actions";
 import { TitleImagePanel } from "./title-image-panel";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const UNSAVED_MESSAGE = "You have unsaved changes. Leave this page?";
-const MISSING_LOCAL_TIME = "That local time doesn't exist (daylight-saving gap). Pick another time.";
 
 type Fields = {
   title: string;
@@ -90,6 +94,7 @@ export function PostForm({ initial }: { initial?: ScheduledPost }) {
 
   const status = post?.status ?? ScheduledPostStatus.DRAFT;
   const editable = post === undefined || isEditable(status);
+  const needsRecovery = status === ScheduledPostStatus.NEEDS_REVIEW || status === ScheduledPostStatus.FAILED;
   // The baseline moves as soon as the post is saved, but a title image chosen
   // on a new post uploads after that save. If the upload fails the post is
   // stored while the file is still pending, so the form stays dirty (and the
@@ -245,6 +250,37 @@ export function PostForm({ initial }: { initial?: ScheduledPost }) {
     void run(async () => {
       await scheduledPostClient.deleteScheduledPost({ id: post.id }, { timeoutMs: REQUEST_TIMEOUT_MS });
       setBaseline(fields);
+      requestHealthRefresh();
+      router.push("/");
+    });
+  }
+
+  function markPosted(lemmyPostUrl: string) {
+    if (!post) {
+      return;
+    }
+    void run(async () => {
+      const res = await scheduledPostClient.markScheduledPostPosted(
+        { id: post.id, lemmyPostUrl },
+        { timeoutMs: REQUEST_TIMEOUT_MS },
+      );
+      if (res.scheduledPost) {
+        setPost(res.scheduledPost);
+      }
+      requestHealthRefresh();
+    });
+  }
+
+  function reschedule(scheduledAt: Timestamp) {
+    if (!post) {
+      return;
+    }
+    void run(async () => {
+      await scheduledPostClient.rescheduleScheduledPost(
+        { id: post.id, scheduledAt },
+        { timeoutMs: REQUEST_TIMEOUT_MS },
+      );
+      requestHealthRefresh();
       router.push("/");
     });
   }
@@ -519,6 +555,8 @@ export function PostForm({ initial }: { initial?: ScheduledPost }) {
         onDelete={remove}
       />
       {hint && <p className="muted">{hint}</p>}
+      {post && needsRecovery && <RecoveryPanel busy={busy} onMarkPosted={markPosted} onReschedule={reschedule} />}
+      {post && <AttemptHistory postId={post.id} reloadKey={status} />}
       {dirty && !busy && <p className="muted">You have unsaved changes.</p>}
     </form>
   );

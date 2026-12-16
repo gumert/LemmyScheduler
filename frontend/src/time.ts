@@ -2,6 +2,8 @@ import { timestampDate, timestampFromDate, type Timestamp } from "@bufbuild/prot
 
 const LOCAL_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
+export const MISSING_LOCAL_TIME = "That local time doesn't exist (daylight-saving gap). Pick another time.";
+
 export function localZoneName(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }

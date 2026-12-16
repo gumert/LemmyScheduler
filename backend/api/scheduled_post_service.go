@@ -183,6 +183,87 @@ func (s *ScheduledPostServer) BulkUpdateScheduledPosts(ctx context.Context, req 
 	return connect.NewResponse(response), nil
 }
 
+func (s *ScheduledPostServer) ListPostAttempts(ctx context.Context, req *connect.Request[lemmyschedulerv1.ListPostAttemptsRequest]) (*connect.Response[lemmyschedulerv1.ListPostAttemptsResponse], error) {
+	if req.Msg.GetId() <= 0 {
+		return nil, invalidArgument("id must be positive")
+	}
+	if _, err := s.store.GetScheduledPost(ctx, req.Msg.GetId()); err != nil {
+		return nil, scheduledPostError(err)
+	}
+	attempts, err := s.store.ListAttempts(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, scheduledPostError(err)
+	}
+	response := &lemmyschedulerv1.ListPostAttemptsResponse{Attempts: make([]*lemmyschedulerv1.PostAttempt, 0, len(attempts))}
+	for _, attempt := range attempts {
+		response.Attempts = append(response.Attempts, attemptToProto(attempt))
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (s *ScheduledPostServer) MarkScheduledPostPosted(ctx context.Context, req *connect.Request[lemmyschedulerv1.MarkScheduledPostPostedRequest]) (*connect.Response[lemmyschedulerv1.MarkScheduledPostPostedResponse], error) {
+	if req.Msg.GetId() <= 0 {
+		return nil, invalidArgument("id must be positive")
+	}
+	lemmyPostURL, err := scheduledposts.ValidateMarkPosted(req.Msg.GetLemmyPostUrl())
+	if err != nil {
+		return nil, scheduledPostError(err)
+	}
+	post, err := s.store.MarkPosted(ctx, req.Msg.GetId(), lemmyPostURL, s.now().UTC())
+	if err != nil {
+		return nil, scheduledPostError(err)
+	}
+	return connect.NewResponse(&lemmyschedulerv1.MarkScheduledPostPostedResponse{ScheduledPost: postToProto(post)}), nil
+}
+
+func (s *ScheduledPostServer) RescheduleScheduledPost(ctx context.Context, req *connect.Request[lemmyschedulerv1.RescheduleScheduledPostRequest]) (*connect.Response[lemmyschedulerv1.RescheduleScheduledPostResponse], error) {
+	if req.Msg.GetId() <= 0 {
+		return nil, invalidArgument("id must be positive")
+	}
+	timestamp := req.Msg.GetScheduledAt()
+	if timestamp == nil {
+		return nil, invalidArgument("scheduled_at is required")
+	}
+	if err := timestamp.CheckValid(); err != nil {
+		return nil, invalidArgument("scheduled_at: " + err.Error())
+	}
+	scheduledAt := timestamp.AsTime().UTC()
+	if err := scheduledposts.ValidateReschedule(&scheduledAt, s.now()); err != nil {
+		return nil, scheduledPostError(err)
+	}
+	post, err := s.store.Reschedule(ctx, req.Msg.GetId(), scheduledAt)
+	if err != nil {
+		return nil, scheduledPostError(err)
+	}
+	return connect.NewResponse(&lemmyschedulerv1.RescheduleScheduledPostResponse{ScheduledPost: postToProto(post)}), nil
+}
+
+func attemptToProto(attempt scheduledposts.Attempt) *lemmyschedulerv1.PostAttempt {
+	out := &lemmyschedulerv1.PostAttempt{
+		Id: attempt.ID, StartedAt: timestamppb.New(attempt.StartedAt),
+		Outcome: attemptOutcomeToProto(attempt.Outcome), Message: attempt.Message,
+	}
+	if attempt.FinishedAt != nil {
+		out.FinishedAt = timestamppb.New(*attempt.FinishedAt)
+	}
+	return out
+}
+
+func attemptOutcomeToProto(outcome scheduledposts.AttemptOutcome) lemmyschedulerv1.AttemptOutcome {
+	switch outcome {
+	case scheduledposts.AttemptStarted:
+		return lemmyschedulerv1.AttemptOutcome_ATTEMPT_OUTCOME_STARTED
+	case scheduledposts.AttemptPosted:
+		return lemmyschedulerv1.AttemptOutcome_ATTEMPT_OUTCOME_POSTED
+	case scheduledposts.AttemptNeedsReview:
+		return lemmyschedulerv1.AttemptOutcome_ATTEMPT_OUTCOME_NEEDS_REVIEW
+	case scheduledposts.AttemptRecoveredOnStartup:
+		return lemmyschedulerv1.AttemptOutcome_ATTEMPT_OUTCOME_RECOVERED_ON_STARTUP
+	default:
+		return lemmyschedulerv1.AttemptOutcome_ATTEMPT_OUTCOME_UNSPECIFIED
+	}
+}
+
 func bulkActionFromProto(action lemmyschedulerv1.BulkAction) scheduledposts.BulkAction {
 	switch action {
 	case lemmyschedulerv1.BulkAction_BULK_ACTION_DELETE:
@@ -365,7 +446,8 @@ func scheduledPostError(err error) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, scheduledposts.ErrNotFound):
 		return connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, scheduledposts.ErrNotEditable), errors.Is(err, scheduledposts.ErrNotDeletable):
+	case errors.Is(err, scheduledposts.ErrNotEditable), errors.Is(err, scheduledposts.ErrNotDeletable),
+		errors.Is(err, scheduledposts.ErrNotRecoverable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	default:
 		return connect.NewError(connect.CodeInternal, err)

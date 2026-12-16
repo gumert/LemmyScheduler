@@ -94,6 +94,21 @@ func (s *LemmyAccountServer) GetAccountStatus(ctx context.Context, _ *connect.Re
 	return connect.NewResponse(&lemmyschedulerv1.GetAccountStatusResponse{Status: s.accountStatusToProto(status)}), nil
 }
 
+func (s *LemmyAccountServer) ResumeQueue(ctx context.Context, _ *connect.Request[lemmyschedulerv1.ResumeQueueRequest]) (*connect.Response[lemmyschedulerv1.ResumeQueueResponse], error) {
+	status, err := s.store.Get(ctx)
+	if err != nil {
+		return nil, lemmyError(err)
+	}
+	if status.AuthFailed {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("Lemmy rejected the saved login. Save the account again in Settings before resuming."))
+	}
+	if err := s.store.ClearQueuePausedUntil(ctx); err != nil {
+		return nil, lemmyError(err)
+	}
+	status.QueuePausedUntil = nil
+	return connect.NewResponse(&lemmyschedulerv1.ResumeQueueResponse{Status: s.accountStatusToProto(status)}), nil
+}
+
 func (s *LemmyAccountServer) ListCommunities(ctx context.Context, _ *connect.Request[lemmyschedulerv1.ListCommunitiesRequest]) (*connect.Response[lemmyschedulerv1.ListCommunitiesResponse], error) {
 	communities, err := s.communities(ctx)
 	if err != nil {
@@ -144,6 +159,10 @@ func (s *LemmyAccountServer) accountStatusToProto(status lemmyaccount.Status) *l
 		LastLoginOk:    status.LastLogin.OK,
 		LastLoginError: status.LastLogin.Error,
 		LastLoginAt:    timestamppb.New(status.LastLogin.At),
+		AuthFailed:     status.AuthFailed,
+	}
+	if status.QueuePausedUntil != nil {
+		out.QueuePausedUntil = timestamppb.New(*status.QueuePausedUntil)
 	}
 	return s.withHeartbeat(out)
 }

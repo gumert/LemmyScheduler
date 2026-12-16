@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 
 import { bodyImageIds, orphanedImageIds, insertImageToken, removeImageToken, splitBody } from "./body-images";
 import { describeAccountError, describeApiError, describeImageStatus, fieldErrorFor, isNoAccountError } from "./errors";
@@ -8,7 +8,11 @@ import { checkBodyImageCount, checkImageFile, MAX_IMAGE_BYTES } from "./images";
 import { create } from "@bufbuild/protobuf";
 
 import { customDelaySeconds, EMPTY_SELECTION, groupSkips, selectionReducer, summarizeBulk } from "./bulk";
-import { BulkSkippedPostSchema, BulkSkipReason } from "./gen/lemmyscheduler/v1/scheduled_post_pb";
+import { AttemptOutcome, BulkSkippedPostSchema, BulkSkipReason } from "./gen/lemmyscheduler/v1/scheduled_post_pb";
+import { AccountStatusSchema } from "./gen/lemmyscheduler/v1/lemmy_account_pb";
+import { attemptOutcomeLabel } from "./attempts";
+import { healthAlerts, needsReviewText } from "./health";
+import { checkRescheduleTime } from "./recovery";
 import { bodySnippet } from "./snippet";
 import { urlProblem } from "./url";
 import { defaultScheduledLocal, formatScheduledAt, localInputToTimestamp, timestampToLocalInput } from "./time";
@@ -243,5 +247,58 @@ describe("account errors", () => {
     expect(describeAccountError(new ConnectError("fetch failed", Code.Unavailable))).toBe(
       "The backend is unreachable.",
     );
+  });
+});
+
+describe("health alerts", () => {
+  const now = new Date("2026-07-01T12:00:00Z");
+  const future = timestampFromDate(new Date("2026-07-01T13:00:00Z"));
+  const past = timestampFromDate(new Date("2026-07-01T11:00:00Z"));
+
+  it("shows nothing when everything is fine", () => {
+    expect(healthAlerts({ status: create(AccountStatusSchema, {}), review: { count: 0, more: false }, now })).toEqual(
+      [],
+    );
+  });
+
+  it("reports an active pause with a resume option, but not an expired one", () => {
+    const active = healthAlerts({ status: create(AccountStatusSchema, { queuePausedUntil: future }), now });
+    expect(active).toEqual([{ kind: "paused", until: new Date("2026-07-01T13:00:00Z"), canResume: true }]);
+    expect(healthAlerts({ status: create(AccountStatusSchema, { queuePausedUntil: past }), now })).toEqual([]);
+  });
+
+  it("reports failed auth first and offers no resume while it lasts", () => {
+    const alerts = healthAlerts({
+      status: create(AccountStatusSchema, { authFailed: true, queuePausedUntil: future }),
+      review: { count: 2, more: false },
+      now,
+    });
+    expect(alerts.map((alert) => alert.kind)).toEqual(["auth-failed", "paused", "needs-review"]);
+    expect(alerts[1]).toMatchObject({ canResume: false });
+  });
+
+  it("reports a failing status check instead of hiding it", () => {
+    expect(healthAlerts({ error: "Can't check", now })).toEqual([{ kind: "unknown", message: "Can't check" }]);
+  });
+
+  it("words the review count", () => {
+    expect(needsReviewText({ count: 1, more: false })).toBe("1 post needs a look.");
+    expect(needsReviewText({ count: 3, more: false })).toBe("3 posts need a look.");
+    expect(needsReviewText({ count: 50, more: true })).toBe("50+ posts need a look.");
+  });
+});
+
+describe("recovery helpers", () => {
+  it("validates the reschedule time", () => {
+    const ts = localInputToTimestamp("2026-07-01T09:30");
+    expect(checkRescheduleTime("", undefined, false)).toMatch(/Choose a time/);
+    expect(checkRescheduleTime("2026-03-08T02:30", undefined, false)).toMatch(/daylight-saving/);
+    expect(checkRescheduleTime("2026-07-01T09:30", ts, false)).toMatch(/future/);
+    expect(checkRescheduleTime("2026-07-01T09:30", ts, true)).toBeUndefined();
+  });
+
+  it("labels attempt outcomes", () => {
+    expect(attemptOutcomeLabel(AttemptOutcome.RECOVERED_ON_STARTUP)).toBe("Interrupted");
+    expect(attemptOutcomeLabel(AttemptOutcome.UNSPECIFIED)).toBe("Unknown");
   });
 });

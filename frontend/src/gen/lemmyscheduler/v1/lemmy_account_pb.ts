@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file lemmyscheduler/v1/lemmy_account.proto.
  */
 export const file_lemmyscheduler_v1_lemmy_account: GenFile = /*@__PURE__*/
-  fileDesc("CiVsZW1teXNjaGVkdWxlci92MS9sZW1teV9hY2NvdW50LnByb3RvEhFsZW1teXNjaGVkdWxlci52MSJNChFTZXRBY2NvdW50UmVxdWVzdBIUCgxpbnN0YW5jZV91cmwYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSEAoIcGFzc3dvcmQYAyABKAkiRgoSU2V0QWNjb3VudFJlc3BvbnNlEjAKBnN0YXR1cxgBIAEoCzIgLmxlbW15c2NoZWR1bGVyLnYxLkFjY291bnRTdGF0dXMiGQoXR2V0QWNjb3VudFN0YXR1c1JlcXVlc3QiTAoYR2V0QWNjb3VudFN0YXR1c1Jlc3BvbnNlEjAKBnN0YXR1cxgBIAEoCzIgLmxlbW15c2NoZWR1bGVyLnYxLkFjY291bnRTdGF0dXMi6wEKDUFjY291bnRTdGF0dXMSEgoKY29uZmlndXJlZBgBIAEoCBIUCgxpbnN0YW5jZV91cmwYAiABKAkSEAoIdXNlcm5hbWUYAyABKAkSFQoNbGFzdF9sb2dpbl9vaxgEIAEoCBIYChBsYXN0X2xvZ2luX2Vycm9yGAUgASgJEjEKDWxhc3RfbG9naW5fYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjoKFmxhc3Rfc2NoZWR1bGVyX3RpY2tfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhgKFkxpc3RDb21tdW5pdGllc1JlcXVlc3QiTAoXTGlzdENvbW11bml0aWVzUmVzcG9uc2USMQoLY29tbXVuaXRpZXMYASADKAsyHC5sZW1teXNjaGVkdWxlci52MS5Db21tdW5pdHkiKAoJQ29tbXVuaXR5EgwKBG5hbWUYASABKAkSDQoFdGl0bGUYAiABKAkyxwIKE0xlbW15QWNjb3VudFNlcnZpY2USWQoKU2V0QWNjb3VudBIkLmxlbW15c2NoZWR1bGVyLnYxLlNldEFjY291bnRSZXF1ZXN0GiUubGVtbXlzY2hlZHVsZXIudjEuU2V0QWNjb3VudFJlc3BvbnNlEmsKEEdldEFjY291bnRTdGF0dXMSKi5sZW1teXNjaGVkdWxlci52MS5HZXRBY2NvdW50U3RhdHVzUmVxdWVzdBorLmxlbW15c2NoZWR1bGVyLnYxLkdldEFjY291bnRTdGF0dXNSZXNwb25zZRJoCg9MaXN0Q29tbXVuaXRpZXMSKS5sZW1teXNjaGVkdWxlci52MS5MaXN0Q29tbXVuaXRpZXNSZXF1ZXN0GioubGVtbXlzY2hlZHVsZXIudjEuTGlzdENvbW11bml0aWVzUmVzcG9uc2VC4AEKFWNvbS5sZW1teXNjaGVkdWxlci52MUIRTGVtbXlBY2NvdW50UHJvdG9QAVpPZ2l0aHViLmNvbS9ndW1lcnQvTGVtbXlTY2hlZHVsZXIvYmFja2VuZC9nZW4vbGVtbXlzY2hlZHVsZXIvdjE7bGVtbXlzY2hlZHVsZXJ2MaICA0xYWKoCEUxlbW15c2NoZWR1bGVyLlYxygIRTGVtbXlzY2hlZHVsZXJcVjHiAh1MZW1teXNjaGVkdWxlclxWMVxHUEJNZXRhZGF0YeoCEkxlbW15c2NoZWR1bGVyOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("CiVsZW1teXNjaGVkdWxlci92MS9sZW1teV9hY2NvdW50LnByb3RvEhFsZW1teXNjaGVkdWxlci52MSJNChFTZXRBY2NvdW50UmVxdWVzdBIUCgxpbnN0YW5jZV91cmwYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSEAoIcGFzc3dvcmQYAyABKAkiRgoSU2V0QWNjb3VudFJlc3BvbnNlEjAKBnN0YXR1cxgBIAEoCzIgLmxlbW15c2NoZWR1bGVyLnYxLkFjY291bnRTdGF0dXMiGQoXR2V0QWNjb3VudFN0YXR1c1JlcXVlc3QiTAoYR2V0QWNjb3VudFN0YXR1c1Jlc3BvbnNlEjAKBnN0YXR1cxgBIAEoCzIgLmxlbW15c2NoZWR1bGVyLnYxLkFjY291bnRTdGF0dXMiuAIKDUFjY291bnRTdGF0dXMSEgoKY29uZmlndXJlZBgBIAEoCBIUCgxpbnN0YW5jZV91cmwYAiABKAkSEAoIdXNlcm5hbWUYAyABKAkSFQoNbGFzdF9sb2dpbl9vaxgEIAEoCBIYChBsYXN0X2xvZ2luX2Vycm9yGAUgASgJEjEKDWxhc3RfbG9naW5fYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjoKFmxhc3Rfc2NoZWR1bGVyX3RpY2tfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjYKEnF1ZXVlX3BhdXNlZF91bnRpbBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLYXV0aF9mYWlsZWQYCSABKAgiFAoSUmVzdW1lUXVldWVSZXF1ZXN0IkcKE1Jlc3VtZVF1ZXVlUmVzcG9uc2USMAoGc3RhdHVzGAEgASgLMiAubGVtbXlzY2hlZHVsZXIudjEuQWNjb3VudFN0YXR1cyIYChZMaXN0Q29tbXVuaXRpZXNSZXF1ZXN0IkwKF0xpc3RDb21tdW5pdGllc1Jlc3BvbnNlEjEKC2NvbW11bml0aWVzGAEgAygLMhwubGVtbXlzY2hlZHVsZXIudjEuQ29tbXVuaXR5IigKCUNvbW11bml0eRIMCgRuYW1lGAEgASgJEg0KBXRpdGxlGAIgASgJMqUDChNMZW1teUFjY291bnRTZXJ2aWNlElkKClNldEFjY291bnQSJC5sZW1teXNjaGVkdWxlci52MS5TZXRBY2NvdW50UmVxdWVzdBolLmxlbW15c2NoZWR1bGVyLnYxLlNldEFjY291bnRSZXNwb25zZRJrChBHZXRBY2NvdW50U3RhdHVzEioubGVtbXlzY2hlZHVsZXIudjEuR2V0QWNjb3VudFN0YXR1c1JlcXVlc3QaKy5sZW1teXNjaGVkdWxlci52MS5HZXRBY2NvdW50U3RhdHVzUmVzcG9uc2USaAoPTGlzdENvbW11bml0aWVzEikubGVtbXlzY2hlZHVsZXIudjEuTGlzdENvbW11bml0aWVzUmVxdWVzdBoqLmxlbW15c2NoZWR1bGVyLnYxLkxpc3RDb21tdW5pdGllc1Jlc3BvbnNlElwKC1Jlc3VtZVF1ZXVlEiUubGVtbXlzY2hlZHVsZXIudjEuUmVzdW1lUXVldWVSZXF1ZXN0GiYubGVtbXlzY2hlZHVsZXIudjEuUmVzdW1lUXVldWVSZXNwb25zZULgAQoVY29tLmxlbW15c2NoZWR1bGVyLnYxQhFMZW1teUFjY291bnRQcm90b1ABWk9naXRodWIuY29tL2d1bWVydC9MZW1teVNjaGVkdWxlci9iYWNrZW5kL2dlbi9sZW1teXNjaGVkdWxlci92MTtsZW1teXNjaGVkdWxlcnYxogIDTFhYqgIRTGVtbXlzY2hlZHVsZXIuVjHKAhFMZW1teXNjaGVkdWxlclxWMeICHUxlbW15c2NoZWR1bGVyXFYxXEdQQk1ldGFkYXRh6gISTGVtbXlzY2hlZHVsZXI6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message lemmyscheduler.v1.SetAccountRequest
@@ -132,6 +132,22 @@ export type AccountStatus = Message<"lemmyscheduler.v1.AccountStatus"> & {
    * @generated from field: google.protobuf.Timestamp last_scheduler_tick_at = 7;
    */
   lastSchedulerTickAt?: Timestamp;
+
+  /**
+   * Unset when the queue is not paused. May be in the past once the pause has
+   * expired; clients should compare it with the current time.
+   *
+   * @generated from field: google.protobuf.Timestamp queue_paused_until = 8;
+   */
+  queuePausedUntil?: Timestamp;
+
+  /**
+   * True after Lemmy rejected the stored credentials. Nothing is posted until
+   * the account is saved again.
+   *
+   * @generated from field: bool auth_failed = 9;
+   */
+  authFailed: boolean;
 };
 
 /**
@@ -140,6 +156,36 @@ export type AccountStatus = Message<"lemmyscheduler.v1.AccountStatus"> & {
  */
 export const AccountStatusSchema: GenMessage<AccountStatus> = /*@__PURE__*/
   messageDesc(file_lemmyscheduler_v1_lemmy_account, 4);
+
+/**
+ * @generated from message lemmyscheduler.v1.ResumeQueueRequest
+ */
+export type ResumeQueueRequest = Message<"lemmyscheduler.v1.ResumeQueueRequest"> & {
+};
+
+/**
+ * Describes the message lemmyscheduler.v1.ResumeQueueRequest.
+ * Use `create(ResumeQueueRequestSchema)` to create a new message.
+ */
+export const ResumeQueueRequestSchema: GenMessage<ResumeQueueRequest> = /*@__PURE__*/
+  messageDesc(file_lemmyscheduler_v1_lemmy_account, 5);
+
+/**
+ * @generated from message lemmyscheduler.v1.ResumeQueueResponse
+ */
+export type ResumeQueueResponse = Message<"lemmyscheduler.v1.ResumeQueueResponse"> & {
+  /**
+   * @generated from field: lemmyscheduler.v1.AccountStatus status = 1;
+   */
+  status?: AccountStatus;
+};
+
+/**
+ * Describes the message lemmyscheduler.v1.ResumeQueueResponse.
+ * Use `create(ResumeQueueResponseSchema)` to create a new message.
+ */
+export const ResumeQueueResponseSchema: GenMessage<ResumeQueueResponse> = /*@__PURE__*/
+  messageDesc(file_lemmyscheduler_v1_lemmy_account, 6);
 
 /**
  * @generated from message lemmyscheduler.v1.ListCommunitiesRequest
@@ -152,7 +198,7 @@ export type ListCommunitiesRequest = Message<"lemmyscheduler.v1.ListCommunitiesR
  * Use `create(ListCommunitiesRequestSchema)` to create a new message.
  */
 export const ListCommunitiesRequestSchema: GenMessage<ListCommunitiesRequest> = /*@__PURE__*/
-  messageDesc(file_lemmyscheduler_v1_lemmy_account, 5);
+  messageDesc(file_lemmyscheduler_v1_lemmy_account, 7);
 
 /**
  * @generated from message lemmyscheduler.v1.ListCommunitiesResponse
@@ -169,7 +215,7 @@ export type ListCommunitiesResponse = Message<"lemmyscheduler.v1.ListCommunities
  * Use `create(ListCommunitiesResponseSchema)` to create a new message.
  */
 export const ListCommunitiesResponseSchema: GenMessage<ListCommunitiesResponse> = /*@__PURE__*/
-  messageDesc(file_lemmyscheduler_v1_lemmy_account, 6);
+  messageDesc(file_lemmyscheduler_v1_lemmy_account, 8);
 
 /**
  * @generated from message lemmyscheduler.v1.Community
@@ -193,7 +239,7 @@ export type Community = Message<"lemmyscheduler.v1.Community"> & {
  * Use `create(CommunitySchema)` to create a new message.
  */
 export const CommunitySchema: GenMessage<Community> = /*@__PURE__*/
-  messageDesc(file_lemmyscheduler_v1_lemmy_account, 7);
+  messageDesc(file_lemmyscheduler_v1_lemmy_account, 9);
 
 /**
  * LemmyAccountService manages the single Lemmy account posts are published
@@ -234,6 +280,18 @@ export const LemmyAccountService: GenService<{
     methodKind: "unary";
     input: typeof ListCommunitiesRequestSchema;
     output: typeof ListCommunitiesResponseSchema;
+  },
+  /**
+   * ResumeQueue clears the persisted queue pause. It fails with
+   * FAILED_PRECONDITION while authentication has failed (fix the account
+   * first) and NOT_FOUND when no account is configured.
+   *
+   * @generated from rpc lemmyscheduler.v1.LemmyAccountService.ResumeQueue
+   */
+  resumeQueue: {
+    methodKind: "unary";
+    input: typeof ResumeQueueRequestSchema;
+    output: typeof ResumeQueueResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_lemmyscheduler_v1_lemmy_account, 0);

@@ -34,6 +34,9 @@ var (
 	ErrNotFound     = errors.New("scheduled post not found")
 	ErrNotEditable  = errors.New("scheduled post is not editable in this state")
 	ErrNotDeletable = errors.New("scheduled post is not deletable in this state")
+	// ErrNotRecoverable means a recovery action was requested for a post that
+	// is not waiting for a human (needs_review or failed).
+	ErrNotRecoverable = errors.New("scheduled post does not need review")
 )
 
 type ValidationError struct {
@@ -120,6 +123,16 @@ type Store interface {
 	// BulkResultingTime) is re-checked inside the write so concurrent changes,
 	// such as the scheduler claiming a post, are skipped rather than modified.
 	BulkUpdate(context.Context, BulkRequest) (BulkResult, error)
+	// ListAttempts returns a post's publish attempts, newest first.
+	ListAttempts(context.Context, int64) ([]Attempt, error)
+	// MarkPosted is a human recovery action: needs_review or failed -> posted,
+	// guarded by status inside the write. It never talks to Lemmy.
+	// ErrNotRecoverable is returned for any other status.
+	MarkPosted(ctx context.Context, id int64, lemmyPostURL string, at time.Time) (ScheduledPost, error)
+	// Reschedule is a human recovery action: needs_review or failed ->
+	// scheduled at a future time, guarded by status inside the write. The
+	// scheduler's gates then apply as for any scheduled post.
+	Reschedule(ctx context.Context, id int64, scheduledAt time.Time) (ScheduledPost, error)
 }
 
 // Overdue summarizes scheduled posts whose time has passed. Count is zero when

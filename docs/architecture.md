@@ -29,6 +29,17 @@ A post moves through `draft`, `scheduled`, `paused`, `posting`, `posted`, `needs
 
 Scheduler-owned posts are read-only to users except through explicit recovery actions. The rules live in `backend/scheduledposts` (`CanEdit`, `CanDelete`, `CanTransition`, and the bulk eligibility helpers). The frontend mirrors them in `frontend/src/status.ts`; the server is authoritative.
 
+### Recovery actions
+
+`needs_review` and `failed` mean the same thing to the user: a human should look. Two explicit RPCs resolve them, and delete also applies (see the table above):
+
+- `MarkScheduledPostPosted` moves the post to `posted` (optionally with the Lemmy URL the user supplies) without calling Lemmy.
+- `RescheduleScheduledPost` moves it back to `scheduled` at a future time. The scheduler then applies every gate to it like any other scheduled post, so the global pause, minimum gap and single-publisher rules still hold. There is deliberately no missed-window bypass.
+
+Both are guarded by status inside the SQL write (`db/post_recovery.go`), return `FAILED_PRECONDITION` for other statuses, and are never triggered automatically. The UI asks for confirmation and warns that an earlier request may still have created a post on Lemmy. `ListPostAttempts` returns the read-only `post_attempts` history (newest first, at most 100) with the scheduler's fixed, secret-free messages.
+
+`GetAccountStatus` reports `queue_paused_until` and `auth_failed`. `ResumeQueue` clears the persisted pause, and refuses while `auth_failed` is set, because the account has to be saved again first.
+
 Database statements that change user-facing rows carry a status guard (`WHERE status IN (...)`), so a row the scheduler is claiming can't be changed or deleted by a concurrent user request.
 
 The backend holds a session-level PostgreSQL advisory lock on a dedicated connection before recovery or serving. Recovery changes every `posting` row to `needs_review`, closes its open attempt, and pauses the queue in one transaction. Claims and finalization use the same lock-holding connection; a lost connection stops the server rather than reconnecting as owner. Claims create one `started` `post_attempts` audit row before any publish-time work. Failure or interruption is never automatically retried.
@@ -74,6 +85,10 @@ For a human new to this code. Read in this order:
 Who owns what: the scheduler decides, the store persists and enforces claims, the client talks HTTP, and `main.go` connects them. The scheduler never touches SQL or HTTP directly.
 
 Why the scheduler declares three small interfaces (`Store`, `Accounts`, `Lemmy`): they are the only seams where a test needs to inject a fault, such as a failure after the claim, a 429, or a cancel mid-request. A real Postgres or `httptest` server cannot do that on demand, and the safety tests depend on it. Elsewhere, prefer real dependencies (the Postgres tests gated on `TEST_DATABASE_URL`, `httptest` servers) and add an interface only when a test cannot otherwise force the case.
+
+## Health header
+
+`frontend/src/components/health-header.tsx` sits in the root layout, so every page shows it. It polls `GetAccountStatus` and a small `ListScheduledPosts` for `needs_review`/`failed` every 30 seconds (and on `requestHealthRefresh()`), and shows an alert for failed auth (linking to Settings), an active queue pause (with a Resume queue button), posts that need a look, and a failing status check. The alert selection is the pure `healthAlerts` in `frontend/src/health.ts`.
 
 ## Images
 

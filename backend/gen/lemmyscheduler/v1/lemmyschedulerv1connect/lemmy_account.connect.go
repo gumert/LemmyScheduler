@@ -42,6 +42,9 @@ const (
 	// LemmyAccountServiceListCommunitiesProcedure is the fully-qualified name of the
 	// LemmyAccountService's ListCommunities RPC.
 	LemmyAccountServiceListCommunitiesProcedure = "/lemmyscheduler.v1.LemmyAccountService/ListCommunities"
+	// LemmyAccountServiceResumeQueueProcedure is the fully-qualified name of the LemmyAccountService's
+	// ResumeQueue RPC.
+	LemmyAccountServiceResumeQueueProcedure = "/lemmyscheduler.v1.LemmyAccountService/ResumeQueue"
 )
 
 // LemmyAccountServiceClient is a client for the lemmyscheduler.v1.LemmyAccountService service.
@@ -55,6 +58,10 @@ type LemmyAccountServiceClient interface {
 	// NOT_FOUND when no account is configured and UNAVAILABLE when the instance
 	// cannot be reached.
 	ListCommunities(context.Context, *connect.Request[v1.ListCommunitiesRequest]) (*connect.Response[v1.ListCommunitiesResponse], error)
+	// ResumeQueue clears the persisted queue pause. It fails with
+	// FAILED_PRECONDITION while authentication has failed (fix the account
+	// first) and NOT_FOUND when no account is configured.
+	ResumeQueue(context.Context, *connect.Request[v1.ResumeQueueRequest]) (*connect.Response[v1.ResumeQueueResponse], error)
 }
 
 // NewLemmyAccountServiceClient constructs a client for the lemmyscheduler.v1.LemmyAccountService
@@ -86,6 +93,12 @@ func NewLemmyAccountServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(lemmyAccountServiceMethods.ByName("ListCommunities")),
 			connect.WithClientOptions(opts...),
 		),
+		resumeQueue: connect.NewClient[v1.ResumeQueueRequest, v1.ResumeQueueResponse](
+			httpClient,
+			baseURL+LemmyAccountServiceResumeQueueProcedure,
+			connect.WithSchema(lemmyAccountServiceMethods.ByName("ResumeQueue")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -94,6 +107,7 @@ type lemmyAccountServiceClient struct {
 	setAccount       *connect.Client[v1.SetAccountRequest, v1.SetAccountResponse]
 	getAccountStatus *connect.Client[v1.GetAccountStatusRequest, v1.GetAccountStatusResponse]
 	listCommunities  *connect.Client[v1.ListCommunitiesRequest, v1.ListCommunitiesResponse]
+	resumeQueue      *connect.Client[v1.ResumeQueueRequest, v1.ResumeQueueResponse]
 }
 
 // SetAccount calls lemmyscheduler.v1.LemmyAccountService.SetAccount.
@@ -111,6 +125,11 @@ func (c *lemmyAccountServiceClient) ListCommunities(ctx context.Context, req *co
 	return c.listCommunities.CallUnary(ctx, req)
 }
 
+// ResumeQueue calls lemmyscheduler.v1.LemmyAccountService.ResumeQueue.
+func (c *lemmyAccountServiceClient) ResumeQueue(ctx context.Context, req *connect.Request[v1.ResumeQueueRequest]) (*connect.Response[v1.ResumeQueueResponse], error) {
+	return c.resumeQueue.CallUnary(ctx, req)
+}
+
 // LemmyAccountServiceHandler is an implementation of the lemmyscheduler.v1.LemmyAccountService
 // service.
 type LemmyAccountServiceHandler interface {
@@ -123,6 +142,10 @@ type LemmyAccountServiceHandler interface {
 	// NOT_FOUND when no account is configured and UNAVAILABLE when the instance
 	// cannot be reached.
 	ListCommunities(context.Context, *connect.Request[v1.ListCommunitiesRequest]) (*connect.Response[v1.ListCommunitiesResponse], error)
+	// ResumeQueue clears the persisted queue pause. It fails with
+	// FAILED_PRECONDITION while authentication has failed (fix the account
+	// first) and NOT_FOUND when no account is configured.
+	ResumeQueue(context.Context, *connect.Request[v1.ResumeQueueRequest]) (*connect.Response[v1.ResumeQueueResponse], error)
 }
 
 // NewLemmyAccountServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -150,6 +173,12 @@ func NewLemmyAccountServiceHandler(svc LemmyAccountServiceHandler, opts ...conne
 		connect.WithSchema(lemmyAccountServiceMethods.ByName("ListCommunities")),
 		connect.WithHandlerOptions(opts...),
 	)
+	lemmyAccountServiceResumeQueueHandler := connect.NewUnaryHandler(
+		LemmyAccountServiceResumeQueueProcedure,
+		svc.ResumeQueue,
+		connect.WithSchema(lemmyAccountServiceMethods.ByName("ResumeQueue")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/lemmyscheduler.v1.LemmyAccountService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case LemmyAccountServiceSetAccountProcedure:
@@ -158,6 +187,8 @@ func NewLemmyAccountServiceHandler(svc LemmyAccountServiceHandler, opts ...conne
 			lemmyAccountServiceGetAccountStatusHandler.ServeHTTP(w, r)
 		case LemmyAccountServiceListCommunitiesProcedure:
 			lemmyAccountServiceListCommunitiesHandler.ServeHTTP(w, r)
+		case LemmyAccountServiceResumeQueueProcedure:
+			lemmyAccountServiceResumeQueueHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -177,4 +208,8 @@ func (UnimplementedLemmyAccountServiceHandler) GetAccountStatus(context.Context,
 
 func (UnimplementedLemmyAccountServiceHandler) ListCommunities(context.Context, *connect.Request[v1.ListCommunitiesRequest]) (*connect.Response[v1.ListCommunitiesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lemmyscheduler.v1.LemmyAccountService.ListCommunities is not implemented"))
+}
+
+func (UnimplementedLemmyAccountServiceHandler) ResumeQueue(context.Context, *connect.Request[v1.ResumeQueueRequest]) (*connect.Response[v1.ResumeQueueResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lemmyscheduler.v1.LemmyAccountService.ResumeQueue is not implemented"))
 }
