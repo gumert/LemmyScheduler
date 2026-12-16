@@ -10,6 +10,8 @@ import (
 	"context"
 	"errors"
 	"log"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -43,6 +45,7 @@ type Accounts interface {
 // Lemmy is the part of lemmyclient.Client the scheduler uses.
 type Lemmy interface {
 	CommunityID(ctx context.Context, name string) (int64, error)
+	UploadImage(ctx context.Context, contentType string, data []byte) (string, error)
 	CreatePost(ctx context.Context, post lemmyclient.NewPost) (lemmyclient.PostResult, error)
 }
 
@@ -201,25 +204,34 @@ func (s *Scheduler) publish(ctx context.Context, claimed scheduledposts.ClaimedP
 	var message string
 	var rateLimited *lemmyclient.RateLimitedError
 
-	switch {
-	case post.TitleImage != nil || len(post.Images) > 0:
-		message = "images are not published yet"
-	default:
-		communityID, err := s.lemmy.CommunityID(ctx, post.Community)
-		if err != nil {
-			message = "could not look up the community: " + describe(err)
-			break
-		}
-		if communityID <= 0 {
-			message = "could not look up the community: the instance returned an invalid id"
-			break
-		}
-		result, err = s.lemmy.CreatePost(ctx, lemmyclient.NewPost{
-			Title: post.Title, CommunityID: communityID, URL: post.URL, Body: post.Body, NSFW: post.NSFW,
-		})
-		if err != nil {
-			message = "Lemmy may or may not have created the post: " + describe(err)
-			errors.As(err, &rateLimited)
+	communityID, err := s.lemmy.CommunityID(ctx, post.Community)
+	if err != nil {
+		message = "could not look up the community: " + describe(err)
+		errors.As(err, &rateLimited)
+	} else if communityID <= 0 {
+		message = "could not look up the community: the instance returned an invalid id"
+	} else {
+		imageURLs, uploadErr := s.uploadImages(ctx, post)
+		if uploadErr != nil {
+			message = "could not upload image: " + describe(uploadErr)
+			errors.As(uploadErr, &rateLimited)
+		} else {
+			body, bodyErr := replaceBodyImageTokens(post.Body, imageURLs)
+			if bodyErr != nil {
+				message = "could not prepare image post: " + describe(bodyErr)
+			} else {
+				imageURL := post.URL
+				if post.TitleImage != nil {
+					imageURL = imageURLs[post.TitleImage.ID]
+				}
+				result, err = s.lemmy.CreatePost(ctx, lemmyclient.NewPost{
+					Title: post.Title, CommunityID: communityID, URL: imageURL, Body: body, NSFW: post.NSFW,
+				})
+				if err != nil {
+					message = "Lemmy may or may not have created the post: " + describe(err)
+					errors.As(err, &rateLimited)
+				}
+			}
 		}
 	}
 
@@ -251,6 +263,65 @@ func (s *Scheduler) publish(ctx context.Context, claimed scheduledposts.ClaimedP
 	}
 }
 
+func (s *Scheduler) uploadImages(ctx context.Context, post scheduledposts.ScheduledPost) (map[int64]string, error) {
+	ids := make([]int64, 0, len(post.Images))
+	seen := make(map[int64]struct{}, len(post.Images))
+	addID := func(id int64) {
+		if _, ok := seen[id]; !ok {
+			seen[id] = struct{}{}
+			ids = append(ids, id)
+		}
+	}
+	if post.TitleImage != nil {
+		addID(post.TitleImage.ID)
+	}
+	for _, id := range scheduledposts.BodyImageIDs(post.Body) {
+		addID(id)
+	}
+	if len(ids) == 0 {
+		return map[int64]string{}, nil
+	}
+
+	metadata := make(map[int64]scheduledposts.ImageMetadata, len(post.Images))
+	for _, image := range post.Images {
+		metadata[image.ID] = image
+	}
+	for _, id := range ids {
+		if _, ok := metadata[id]; !ok {
+			return nil, scheduledposts.ErrImageNotFound
+		}
+	}
+
+	urls := make(map[int64]string, len(ids))
+	for _, id := range ids {
+		image, err := s.store.GetClaimedImage(ctx, post.ID, id)
+		if err != nil {
+			return nil, err
+		}
+		imageURL, err := s.lemmy.UploadImage(ctx, image.ContentType, image.Data)
+		if err != nil {
+			return nil, err
+		}
+		if imageURL == "" {
+			return nil, lemmyclient.ErrInvalidResponse
+		}
+		urls[id] = imageURL
+	}
+	return urls, nil
+}
+
+func replaceBodyImageTokens(body string, imageURLs map[int64]string) (string, error) {
+	for _, id := range scheduledposts.BodyImageIDs(body) {
+		imageURL, ok := imageURLs[id]
+		if !ok || imageURL == "" {
+			return "", scheduledposts.ErrImageNotFound
+		}
+		token := "[[image:" + strconv.FormatInt(id, 10) + "]]"
+		body = strings.ReplaceAll(body, token, "![]("+imageURL+")")
+	}
+	return body, nil
+}
+
 // describe returns fixed text for an error. Raw error strings are never stored
 // or logged because they could carry text from an untrusted server.
 func describe(err error) string {
@@ -267,6 +338,12 @@ func describe(err error) string {
 		return "the request was cancelled or timed out"
 	case errors.Is(err, lemmyclient.ErrInvalidResponse):
 		return "the instance returned an unexpected response"
+	case errors.Is(err, lemmyclient.ErrImageTooLarge):
+		return "the image exceeds the Lemmy instance's upload limit"
+	case errors.Is(err, lemmyclient.ErrImageUploadRejected):
+		return "the instance rejected the image; it may exceed the upload limit or image uploads may be disabled"
+	case errors.Is(err, scheduledposts.ErrImageNotFound):
+		return "a stored image could not be found"
 	case errors.Is(err, lemmyaccount.ErrNotConfigured):
 		return "no Lemmy account is configured"
 	case errors.Is(err, lemmyclient.ErrBadCredentials), errors.Is(err, lemmyclient.ErrTwoFactorUnsupported),

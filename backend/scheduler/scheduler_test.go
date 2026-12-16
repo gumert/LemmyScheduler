@@ -29,6 +29,7 @@ type fakeStore struct {
 	mu           sync.Mutex
 	live         *scheduledposts.ScheduledPost
 	lastFinished *time.Time
+	imageData    map[int64]scheduledposts.Image
 	// afterOverdue runs once OverdueScheduled has answered, before any claim.
 	afterOverdue func(*fakeStore)
 
@@ -89,6 +90,20 @@ func (s *fakeStore) ClaimDue(_ context.Context, now time.Time) (scheduledposts.C
 	return scheduledposts.ClaimedPost{Post: claimed, AttemptID: 1}, true, nil
 }
 
+func (s *fakeStore) GetClaimedImage(_ context.Context, postID, imageID int64) (scheduledposts.Image, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.live == nil || s.live.ID != postID || s.live.Status != scheduledposts.StatusPosting {
+		return scheduledposts.Image{}, scheduledposts.ErrImageNotFound
+	}
+	image, ok := s.imageData[imageID]
+	if !ok {
+		return scheduledposts.Image{}, scheduledposts.ErrImageNotFound
+	}
+	image.Data = append([]byte(nil), image.Data...)
+	return image, nil
+}
+
 func (s *fakeStore) FinalizeAttempt(_ context.Context, f scheduledposts.FinalizeAttempt) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -117,16 +132,33 @@ type fakeLemmy struct {
 	communityID  int64
 	communityErr error
 	createErr    error
+	uploadErr    error
 	result       lemmyclient.PostResult
 	onCreate     func()
 
-	resolves int
-	creates  []lemmyclient.NewPost
+	resolves   int
+	uploads    []scheduledposts.Image
+	uploadURLs []string
+	creates    []lemmyclient.NewPost
 }
 
 func (l *fakeLemmy) CommunityID(context.Context, string) (int64, error) {
 	l.resolves++
 	return l.communityID, l.communityErr
+}
+
+func (l *fakeLemmy) UploadImage(_ context.Context, contentType string, data []byte) (string, error) {
+	l.uploads = append(l.uploads, scheduledposts.Image{
+		ImageMetadata: scheduledposts.ImageMetadata{ContentType: contentType},
+		Data:          append([]byte(nil), data...),
+	})
+	if l.uploadErr != nil {
+		return "", l.uploadErr
+	}
+	if len(l.uploadURLs) < len(l.uploads) {
+		return "", lemmyclient.ErrInvalidResponse
+	}
+	return l.uploadURLs[len(l.uploads)-1], nil
 }
 
 func (l *fakeLemmy) CreatePost(_ context.Context, post lemmyclient.NewPost) (lemmyclient.PostResult, error) {
@@ -191,6 +223,43 @@ func TestTickPublishesDuePost(t *testing.T) {
 	}
 }
 
+func TestTickPublishesTitleAndBodyImages(t *testing.T) {
+	h := newHarness(t)
+	title := scheduledposts.ImageMetadata{ID: 1, ContentType: "image/png"}
+	body := scheduledposts.ImageMetadata{ID: 2, ContentType: "image/jpeg"}
+	h.store.live.URL = ""
+	h.store.live.TitleImage = &title
+	h.store.live.Images = []scheduledposts.ImageMetadata{title, body}
+	h.store.live.Body = "before [[image:1]] plus [[image:2]] and [[image:2]] after"
+	h.store.imageData = map[int64]scheduledposts.Image{
+		1: {ImageMetadata: title, Data: []byte("title-bytes")},
+		2: {ImageMetadata: body, Data: []byte("body-bytes")},
+	}
+	h.lemmy.uploadURLs = []string{
+		"https://lemmy.test/api/v4/image/title.png",
+		"https://lemmy.test/api/v4/image/body.jpg",
+	}
+
+	h.Tick(context.Background())
+
+	if len(h.lemmy.uploads) != 2 || string(h.lemmy.uploads[0].Data) != "title-bytes" ||
+		string(h.lemmy.uploads[1].Data) != "body-bytes" {
+		t.Fatalf("uploads = %+v", h.lemmy.uploads)
+	}
+	want := lemmyclient.NewPost{
+		Title: "Hello", CommunityID: 3, URL: h.lemmy.uploadURLs[0],
+		Body: "before ![](" + h.lemmy.uploadURLs[0] + ") plus ![](" + h.lemmy.uploadURLs[1] +
+			") and ![](" + h.lemmy.uploadURLs[1] + ") after",
+		NSFW: true,
+	}
+	if len(h.lemmy.creates) != 1 || h.lemmy.creates[0] != want {
+		t.Fatalf("creates = %+v, want %+v", h.lemmy.creates, want)
+	}
+	if len(h.store.finals) != 1 || h.store.finals[0].Outcome != scheduledposts.AttemptPosted {
+		t.Fatalf("finals = %+v", h.store.finals)
+	}
+}
+
 // SAFETY TEST: every failure ends as needs_review after at most one create-post request, and a
 // needs_review post is never published again.
 func TestFailuresNeedReviewWithAtMostOneCreate(t *testing.T) {
@@ -203,15 +272,18 @@ func TestFailuresNeedReviewWithAtMostOneCreate(t *testing.T) {
 		"community unreachable": {func(h *harness) { h.lemmy.communityErr = lemmyclient.ErrUnreachable }, 0},
 		"community invalid id":  {func(h *harness) { h.lemmy.communityID = 0 }, 0},
 		"title image":           {func(h *harness) { h.store.live.TitleImage = &scheduledposts.ImageMetadata{ID: 1} }, 0},
-		"body image":            {func(h *harness) { h.store.live.Images = []scheduledposts.ImageMetadata{{ID: 1}} }, 0},
-		"unauthorized":          {func(h *harness) { h.lemmy.createErr = &lemmyclient.APIError{Status: 401} }, 1},
-		"bad request":           {func(h *harness) { h.lemmy.createErr = &lemmyclient.APIError{Status: 400, Code: "locked"} }, 1},
-		"rate limited":          {func(h *harness) { h.lemmy.createErr = &lemmyclient.RateLimitedError{} }, 1},
-		"server error":          {func(h *harness) { h.lemmy.createErr = lemmyclient.ErrUnreachable }, 1},
-		"timeout":               {func(h *harness) { h.lemmy.createErr = context.DeadlineExceeded }, 1},
-		"cancelled":             {func(h *harness) { h.lemmy.createErr = context.Canceled }, 1},
-		"unreadable body":       {func(h *harness) { h.lemmy.createErr = lemmyclient.ErrInvalidResponse }, 1},
-		"unknown error":         {func(h *harness) { h.lemmy.createErr = errors.New("boom") }, 1},
+		"body image": {func(h *harness) {
+			h.store.live.Images = []scheduledposts.ImageMetadata{{ID: 1}}
+			h.store.live.Body = "image [[image:1]]"
+		}, 0},
+		"unauthorized":    {func(h *harness) { h.lemmy.createErr = &lemmyclient.APIError{Status: 401} }, 1},
+		"bad request":     {func(h *harness) { h.lemmy.createErr = &lemmyclient.APIError{Status: 400, Code: "locked"} }, 1},
+		"rate limited":    {func(h *harness) { h.lemmy.createErr = &lemmyclient.RateLimitedError{} }, 1},
+		"server error":    {func(h *harness) { h.lemmy.createErr = lemmyclient.ErrUnreachable }, 1},
+		"timeout":         {func(h *harness) { h.lemmy.createErr = context.DeadlineExceeded }, 1},
+		"cancelled":       {func(h *harness) { h.lemmy.createErr = context.Canceled }, 1},
+		"unreadable body": {func(h *harness) { h.lemmy.createErr = lemmyclient.ErrInvalidResponse }, 1},
+		"unknown error":   {func(h *harness) { h.lemmy.createErr = errors.New("boom") }, 1},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -231,6 +303,31 @@ func TestFailuresNeedReviewWithAtMostOneCreate(t *testing.T) {
 				t.Fatalf("needs_review post was retried: creates=%d claims=%d", len(h.lemmy.creates), h.store.claims)
 			}
 		})
+	}
+}
+
+// SAFETY TEST: an image-upload failure stops before post creation and the claimed post is not automatically retried.
+func TestImageUploadFailureNeedsReviewWithoutCreate(t *testing.T) {
+	h := newHarness(t)
+	image := scheduledposts.ImageMetadata{ID: 1, ContentType: "image/png"}
+	h.store.live.TitleImage = &image
+	h.store.live.URL = ""
+	h.store.live.Images = []scheduledposts.ImageMetadata{image}
+	h.store.imageData = map[int64]scheduledposts.Image{
+		1: {ImageMetadata: image, Data: []byte("image-bytes")},
+	}
+	h.lemmy.uploadErr = lemmyclient.ErrImageTooLarge
+
+	h.Tick(context.Background())
+	h.setNow(testNow.Add(24 * time.Hour))
+	h.Tick(context.Background())
+
+	if len(h.lemmy.uploads) != 1 || len(h.lemmy.creates) != 0 || h.store.claims != 1 {
+		t.Fatalf("uploads=%d creates=%d claims=%d", len(h.lemmy.uploads), len(h.lemmy.creates), h.store.claims)
+	}
+	if len(h.store.finals) != 1 || h.store.finals[0].Outcome != scheduledposts.AttemptNeedsReview ||
+		!strings.Contains(h.store.finals[0].Message, "upload limit") {
+		t.Fatalf("finals = %+v", h.store.finals)
 	}
 }
 
@@ -254,6 +351,7 @@ func TestPublishesOnlyFrozenClaimedContent(t *testing.T) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.live.Images = []scheduledposts.ImageMetadata{{ID: 1}}
+		s.live.Body = "image [[image:1]]"
 	}
 	h.Tick(context.Background())
 	if len(h.lemmy.creates) != 0 || h.store.finals[0].Outcome != scheduledposts.AttemptNeedsReview {
@@ -361,6 +459,21 @@ func TestRateLimitExtendsPause(t *testing.T) {
 	h.Tick(context.Background())
 	if len(h.accounts.paused) != 0 {
 		t.Fatalf("only a 429 may extend the pause, got %v", h.accounts.paused)
+	}
+
+	h = newHarness(t)
+	image := scheduledposts.ImageMetadata{ID: 1, ContentType: "image/png"}
+	h.store.live.TitleImage = &image
+	h.store.live.URL = ""
+	h.store.live.Images = []scheduledposts.ImageMetadata{image}
+	h.store.imageData = map[int64]scheduledposts.Image{
+		1: {ImageMetadata: image, Data: []byte("image-bytes")},
+	}
+	h.lemmy.uploadErr = &lemmyclient.RateLimitedError{RetryAfter: 3 * time.Hour}
+	h.Tick(context.Background())
+	if len(h.accounts.paused) != 1 || !h.accounts.paused[0].Equal(testNow.Add(3*time.Hour)) ||
+		len(h.lemmy.creates) != 0 {
+		t.Fatalf("upload rate limit: paused=%v creates=%d", h.accounts.paused, len(h.lemmy.creates))
 	}
 }
 

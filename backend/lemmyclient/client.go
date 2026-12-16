@@ -14,7 +14,10 @@ import (
 	"errors"
 	"io"
 	"log"
+	"mime"
+	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -27,7 +30,9 @@ import (
 
 const (
 	// DefaultTimeout bounds every request to the instance.
-	DefaultTimeout   = 10 * time.Second
+	DefaultTimeout = 10 * time.Second
+	// UploadTimeout bounds one image upload, which can be slow on a home uplink.
+	UploadTimeout    = 60 * time.Second
 	maxResponseBytes = 16 << 20
 )
 
@@ -39,7 +44,7 @@ type Community struct {
 	Title string
 }
 
-// NewPost is the content of a text or link post. URL and Body may be empty.
+// NewPost is the content of a text, link, or image post. URL and Body may be empty.
 type NewPost struct {
 	Title       string
 	CommunityID int64
@@ -54,8 +59,7 @@ type PostResult struct {
 	URL string
 }
 
-// Client is everything the project needs from Lemmy. UploadImage returns
-// ErrNotImplemented until image upload is built.
+// Client is everything the project needs from Lemmy.
 type Client interface {
 	// Validate checks that the instance runs Lemmy 0.19+ and that the account can
 	// log in. It never touches the cached token or the stored login result.
@@ -68,7 +72,7 @@ type Client interface {
 	// never logs in again and retries, because a retry could post twice. Any
 	// error means the outcome is unknown.
 	CreatePost(ctx context.Context, post NewPost) (PostResult, error)
-	// UploadImage is not implemented yet.
+	// UploadImage sends one image upload request and returns its instance URL.
 	UploadImage(ctx context.Context, contentType string, data []byte) (string, error)
 	// Reset drops the cached token so the next call logs in again.
 	Reset()
@@ -77,7 +81,9 @@ type Client interface {
 type httpClient struct {
 	store lemmyaccount.Store
 	http  *http.Client
-	now   func() time.Time
+	// upload is http with a longer timeout when the default client was used.
+	upload *http.Client
+	now    func() time.Time
 
 	loginMu sync.Mutex // serialises logins
 	mu      sync.Mutex // guards token, version and gen
@@ -98,13 +104,20 @@ const (
 // DefaultTimeout.
 func New(store lemmyaccount.Store, httpc *http.Client) Client {
 	c := &httpClient{store: store, now: time.Now}
+	var uploadTimeout time.Duration
 	if httpc == nil {
 		httpc = &http.Client{Timeout: DefaultTimeout}
+		uploadTimeout = UploadTimeout
 	}
 	// Copy so the redirect policy is never inherited from, or leaked to, the caller.
 	copied := *httpc
 	copied.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	c.http = &copied
+	uploadClient := copied
+	if uploadTimeout > 0 {
+		uploadClient.Timeout = uploadTimeout
+	}
+	c.upload = &uploadClient
 	return c
 }
 
@@ -154,8 +167,131 @@ func (c *httpClient) CreatePost(ctx context.Context, post NewPost) (PostResult, 
 	return PostResult{ID: created.ID, URL: created.APID}, nil
 }
 
-func (c *httpClient) UploadImage(context.Context, string, []byte) (string, error) {
-	return "", ErrNotImplemented
+func (c *httpClient) UploadImage(ctx context.Context, contentType string, data []byte) (string, error) {
+	status, err := c.store.Get(ctx)
+	if err != nil {
+		return "", err
+	}
+	token, version, _, err := c.session(ctx, status.Account, status.AccountGeneration)
+	if err != nil {
+		return "", err
+	}
+
+	field := "image"
+	target := strings.TrimRight(status.Account.InstanceURL, "/") + string(version) + "/image"
+	if version == v3 {
+		field = "images[]"
+		target = strings.TrimRight(status.Account.InstanceURL, "/") + "/pictrs/image"
+	}
+
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	header := make(textproto.MIMEHeader)
+	header.Set("Content-Disposition", mime.FormatMediaType("form-data", map[string]string{
+		"name": field, "filename": "image",
+	}))
+	header.Set("Content-Type", contentType)
+	part, err := writer.CreatePart(header)
+	if err != nil {
+		return "", ErrInvalidResponse
+	}
+	if _, err := part.Write(data); err != nil {
+		return "", ErrInvalidResponse
+	}
+	if err := writer.Close(); err != nil {
+		return "", ErrInvalidResponse
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, &body)
+	if err != nil {
+		return "", ErrUnreachable
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+token)
+
+	res, err := c.upload.Do(req)
+	if err != nil {
+		return "", unreachable(err)
+	}
+	defer res.Body.Close()
+	response, err := io.ReadAll(io.LimitReader(res.Body, maxResponseBytes))
+	if err != nil {
+		return "", unreachable(err)
+	}
+	switch {
+	case res.StatusCode == http.StatusTooManyRequests:
+		return "", &RateLimitedError{RetryAfter: retryAfter(res.Header.Get("Retry-After"))}
+	case res.StatusCode >= 500:
+		return "", &unreachableError{detail: "HTTP " + strconv.Itoa(res.StatusCode)}
+	case res.StatusCode < 200 || res.StatusCode > 299:
+		return "", imageUploadError(res.StatusCode, response)
+	}
+
+	if version == v4 {
+		var uploaded struct {
+			ImageURL string `json:"image_url"`
+			Filename string `json:"filename"`
+		}
+		if err := json.Unmarshal(response, &uploaded); err != nil || uploaded.Filename == "" ||
+			!validUploadedImageURL(status.Account.InstanceURL, uploaded.ImageURL) {
+			return "", ErrInvalidResponse
+		}
+		return uploaded.ImageURL, nil
+	}
+
+	var uploaded struct {
+		Files []struct {
+			File string `json:"file"`
+		} `json:"files"`
+	}
+	if err := json.Unmarshal(response, &uploaded); err != nil ||
+		len(uploaded.Files) == 0 || !validPictrsFilename(uploaded.Files[0].File) {
+		return "", ErrInvalidResponse
+	}
+	return strings.TrimRight(status.Account.InstanceURL, "/") + "/pictrs/image/" +
+		url.PathEscape(uploaded.Files[0].File), nil
+}
+
+func imageUploadError(status int, response []byte) error {
+	if status == http.StatusRequestEntityTooLarge || containsImageSizeLimit(response) {
+		return ErrImageTooLarge
+	}
+	apiErr := &APIError{Status: status, Code: parseErrorCode(response)}
+	if apiErr.Code == "pictrs_invalid_image_upload" || apiErr.Code == "pictrs_response_error" ||
+		(status == http.StatusBadRequest || status == http.StatusUnprocessableEntity) && apiErr.Code == "" {
+		return ErrImageUploadRejected
+	}
+	return apiErr
+}
+
+func containsImageSizeLimit(response []byte) bool {
+	message := strings.ToLower(string(response))
+	for _, phrase := range []string{
+		"too large", "size limit", "maximum size", "max size", "max file size", "maximum file size",
+		"file size limit", "payload too large",
+	} {
+		if strings.Contains(message, phrase) {
+			return true
+		}
+	}
+	return false
+}
+
+func validPictrsFilename(filename string) bool {
+	return filename != "" && filename != "." && filename != ".." &&
+		!strings.ContainsAny(filename, `/\`)
+}
+
+func validUploadedImageURL(instanceURL, imageURL string) bool {
+	instance, err := url.Parse(instanceURL)
+	if err != nil {
+		return false
+	}
+	uploaded, err := url.Parse(imageURL)
+	return err == nil && (uploaded.Scheme == "https" || uploaded.Scheme == "http") &&
+		strings.EqualFold(uploaded.Host, instance.Host) && uploaded.User == nil &&
+		uploaded.Fragment == "" && strings.HasPrefix(uploaded.EscapedPath(), "/api/v4/image/")
 }
 
 func (c *httpClient) Validate(ctx context.Context, account lemmyaccount.Account) error {

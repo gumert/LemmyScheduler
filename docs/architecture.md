@@ -48,7 +48,7 @@ Migration 0005 makes URL and title image mutually exclusive and adds persistent 
 
 ## Lemmy client and account
 
-- The client lives in `backend/lemmyclient`. It supports API v3 (Lemmy 0.19) and v4 (Lemmy 1.0+), uses only the standard library, never follows redirects, and gives every call a timeout.
+- The client lives in `backend/lemmyclient`. It supports API v3 (Lemmy 0.19) and v4 (Lemmy 1.0+), uses only the standard library, never follows redirects, and gives every call a timeout. It uploads images to the version-specific endpoint and never retries a create-post request.
 - Add an endpoint only when a feature needs it. No generic wrapper and no generated client.
 - The session token is held in memory only. The client logs in lazily and, for GET calls, logs in again once and retries once on a 401. `CreatePost` never retries: a repeated request could post twice.
 - The single account is stored in the `lemmy_account` table behind `lemmyaccount.Store`. The password is stored in plain text by design and is write-only: no RPC, log line or error message contains it or a token.
@@ -64,7 +64,7 @@ Migration 0005 makes URL and title image mutually exclusive and adds persistent 
 3. The current time must be inside the window (`POSTING_WINDOW_START`, `POSTING_WINDOW_END`, `POSTING_WINDOW_TZ`, wall clock in that zone).
 4. At least 10 minutes (`MinGap`) since the latest `post_attempts.finished_at`, read from the database so a restart cannot shorten it.
 
-Then it claims one post and publishes from the claimed row only: a post with images fails with "images are not published yet" (image upload to Lemmy is not implemented yet), otherwise it resolves the community and sends exactly one create-post request. Only a response with a post id and URL is `posted`; every other outcome is `needs_review` with fixed, secret-free text, and a 429 extends the queue pause to `Retry-After`. Nothing is retried. The one tick interval also paces a backlog: posts drain no faster than one per gap, rounded up to the tick.
+Then it claims one post and publishes from the claimed row only: it resolves the community, uploads each distinct referenced image, replaces body-image tokens with the returned URLs, and sends exactly one create-post request. A title image becomes the post URL. Only a response with a post id and URL is `posted`; every other outcome is `needs_review` with fixed, secret-free text, and a 429 extends the queue pause to `Retry-After`. A failed upload stops before post creation; uploads may be orphaned, but the post itself is never retried automatically. The one tick interval also paces a backlog: posts drain no faster than one per gap, rounded up to the tick.
 
 Shutdown: cancelling the loop's stop context lets an in-flight attempt finish and be recorded. Losing publisher ownership cancels the attempt without recording it; the next owner's startup recovery marks it `needs_review`.
 
@@ -92,7 +92,7 @@ Why the scheduler declares three small interfaces (`Store`, `Accounts`, `Lemmy`)
 
 ## Images
 
-User-uploaded images are stored as `bytea` in their own table, capped in size, and kept out of list queries. They are uploaded to Lemmy only immediately before posting, never at draft time. Previews are served by ordinary HTTP routes, not Connect RPCs.
+User-uploaded images are stored as `bytea` in their own table, capped in size, and kept out of list queries. They are uploaded to Lemmy only immediately before posting, never at draft time. The local bytes remain after successful publishing so History can continue serving previews. Previews are served by ordinary HTTP routes, not Connect RPCs.
 
 ## API and generated code
 

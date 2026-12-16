@@ -564,10 +564,141 @@ func TestErrorsNeverContainSecrets(t *testing.T) {
 	}
 }
 
-func TestUnimplementedEndpoints(t *testing.T) {
+func TestUploadImageWithoutAccount(t *testing.T) {
 	c := New(&fakeStore{}, nil)
-	if _, err := c.UploadImage(context.Background(), "image/png", nil); !errors.Is(err, ErrNotImplemented) {
-		t.Fatal("UploadImage should be unimplemented")
+	if _, err := c.UploadImage(context.Background(), "image/png", []byte("image")); !errors.Is(err, lemmyaccount.ErrNotConfigured) {
+		t.Fatalf("UploadImage error = %v, want ErrNotConfigured", err)
+	}
+}
+
+func uploadTestClient(t *testing.T, version string, upload http.HandlerFunc) Client {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v4/site", func(w http.ResponseWriter, r *http.Request) {
+		if version != "v4" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"version":"1.0.0"}`))
+	})
+	mux.HandleFunc("GET /api/v3/site", func(w http.ResponseWriter, r *http.Request) {
+		if version != "v3" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"version":"0.19.12"}`))
+	})
+	mux.HandleFunc("POST /api/v4/account/auth/login", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"jwt":"upload-test-token"}`))
+	})
+	mux.HandleFunc("POST /api/v3/user/login", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"jwt":"upload-test-token"}`))
+	})
+	mux.HandleFunc("POST /api/v4/image", upload)
+	mux.HandleFunc("POST /pictrs/image", upload)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	store := &fakeStore{status: &lemmyaccount.Status{Account: lemmyaccount.Account{
+		InstanceURL: srv.URL, Username: "me", Password: secretPassword,
+	}}}
+	return New(store, nil)
+}
+
+func TestUploadImageV3UsesPictrsContract(t *testing.T) {
+	var uploads atomic.Int32
+	var host string
+	c := uploadTestClient(t, "v3", func(w http.ResponseWriter, r *http.Request) {
+		uploads.Add(1)
+		host = r.Host
+		if r.URL.Path != "/pictrs/image" || r.Header.Get("Authorization") != "Bearer upload-test-token" {
+			t.Errorf("request = %s %s, auth=%q", r.Method, r.URL.Path, r.Header.Get("Authorization"))
+		}
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			t.Errorf("parse multipart: %v", err)
+			return
+		}
+		file, header, err := r.FormFile("images[]")
+		if err != nil {
+			t.Errorf("FormFile(images[]): %v", err)
+			return
+		}
+		defer file.Close()
+		data, err := io.ReadAll(file)
+		if err != nil || string(data) != "image-bytes" {
+			t.Errorf("uploaded data=%q err=%v", data, err)
+		}
+		if header.Header.Get("Content-Type") != "image/png" {
+			t.Errorf("part content type = %q", header.Header.Get("Content-Type"))
+		}
+		_, _ = w.Write([]byte(`{"files":[{"file":"stored.png","delete_token":"not-retained"}],"msg":"ok"}`))
+	})
+	imageURL, err := c.UploadImage(context.Background(), "image/png", []byte("image-bytes"))
+	if err != nil || imageURL != "http://"+host+"/pictrs/image/stored.png" {
+		t.Fatalf("imageURL=%q err=%v", imageURL, err)
+	}
+	if uploads.Load() != 1 {
+		t.Fatalf("upload requests = %d, want one", uploads.Load())
+	}
+}
+
+func TestUploadImageV4UsesAuthenticatedImageAPI(t *testing.T) {
+	var uploads atomic.Int32
+	c := uploadTestClient(t, "v4", func(w http.ResponseWriter, r *http.Request) {
+		uploads.Add(1)
+		if r.URL.Path != "/api/v4/image" || r.Header.Get("Authorization") != "Bearer upload-test-token" {
+			t.Errorf("request = %s %s, auth=%q", r.Method, r.URL.Path, r.Header.Get("Authorization"))
+		}
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			t.Errorf("parse multipart: %v", err)
+			return
+		}
+		file, _, err := r.FormFile("image")
+		if err != nil {
+			t.Errorf("FormFile(image): %v", err)
+			return
+		}
+		defer file.Close()
+		data, err := io.ReadAll(file)
+		if err != nil || string(data) != "image-bytes" {
+			t.Errorf("uploaded data=%q err=%v", data, err)
+		}
+		_, _ = w.Write([]byte(`{"image_url":"http://` + r.Host + `/api/v4/image/stored.png","filename":"stored.png"}`))
+	})
+	imageURL, err := c.UploadImage(context.Background(), "image/png", []byte("image-bytes"))
+	if err != nil || !strings.HasSuffix(imageURL, "/api/v4/image/stored.png") {
+		t.Fatalf("imageURL=%q err=%v", imageURL, err)
+	}
+	if uploads.Load() != 1 {
+		t.Fatalf("upload requests = %d, want one", uploads.Load())
+	}
+}
+
+func TestUploadImageMapsInstanceSizeLimit(t *testing.T) {
+	for name, status := range map[string]int{
+		"explicit response limit": http.StatusRequestEntityTooLarge,
+		"Pictrs size-limit error": http.StatusBadRequest,
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := uploadTestClient(t, "v4", func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(status)
+				if status == http.StatusBadRequest {
+					_, _ = w.Write([]byte(`{"error":"pictrs_invalid_image_upload","message":"image exceeds max file size"}`))
+				}
+			})
+			_, err := c.UploadImage(context.Background(), "image/png", []byte("image-bytes"))
+			if !errors.Is(err, ErrImageTooLarge) {
+				t.Fatalf("UploadImage error = %v, want ErrImageTooLarge", err)
+			}
+		})
+	}
+}
+
+func TestUploadImageRejectsURLOutsideInstance(t *testing.T) {
+	c := uploadTestClient(t, "v4", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"image_url":"https://other.example/api/v4/image/stored.png","filename":"stored.png"}`))
+	})
+	if _, err := c.UploadImage(context.Background(), "image/png", []byte("image-bytes")); !errors.Is(err, ErrInvalidResponse) {
+		t.Fatalf("UploadImage error = %v, want ErrInvalidResponse", err)
 	}
 }
 
@@ -680,5 +811,16 @@ func TestCreatePostWithoutAccount(t *testing.T) {
 	c := New(&fakeStore{}, nil)
 	if _, err := c.CreatePost(context.Background(), NewPost{}); !errors.Is(err, lemmyaccount.ErrNotConfigured) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestUploadsGetLongerTimeoutOnlyForDefaultClient(t *testing.T) {
+	def := New(&fakeStore{}, nil).(*httpClient)
+	if def.http.Timeout != DefaultTimeout || def.upload.Timeout != UploadTimeout {
+		t.Fatalf("default client timeouts = %v, %v", def.http.Timeout, def.upload.Timeout)
+	}
+	custom := New(&fakeStore{}, &http.Client{Timeout: time.Second}).(*httpClient)
+	if custom.upload.Timeout != time.Second {
+		t.Fatalf("custom upload timeout = %v", custom.upload.Timeout)
 	}
 }
