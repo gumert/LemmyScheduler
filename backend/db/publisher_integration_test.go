@@ -165,7 +165,7 @@ func TestPublisherConcurrentClaimsPostgres(t *testing.T) {
 	}
 }
 
-// SAFETY TEST: a claim returns the locked post and image metadata, not an editable pre-claim snapshot.
+// SAFETY TEST: claimed image bytes are loaded only for the frozen post and remain for History after success.
 func TestPublisherClaimCapturesImagesPostgres(t *testing.T) {
 	ctx, _, pool := publisherTestDB(t)
 	now := time.Now().UTC().Truncate(time.Microsecond)
@@ -201,6 +201,31 @@ func TestPublisherClaimCapturesImagesPostgres(t *testing.T) {
 	if claimed.Post.ID != postID || claimed.Post.Status != scheduledposts.StatusPosting ||
 		claimed.Post.TitleImage == nil || claimed.Post.TitleImage.ID != title.ID || len(claimed.Post.Images) != 2 {
 		t.Fatalf("claimed frozen post = %+v", claimed.Post)
+	}
+	for _, expected := range []struct {
+		id   int64
+		data string
+	}{{title.ID, "title"}, {body.ID, "body"}} {
+		image, err := publisher.GetClaimedImage(ctx, postID, expected.id)
+		if err != nil || string(image.Data) != expected.data {
+			t.Fatalf("load claimed image %d = %q, %v", expected.id, image.Data, err)
+		}
+	}
+	if err := publisher.FinalizeAttempt(ctx, scheduledposts.FinalizeAttempt{
+		PostID: postID, AttemptID: claimed.AttemptID, Outcome: scheduledposts.AttemptPosted,
+		FinishedAt: now.Add(time.Minute), LemmyPostID: 42, LemmyPostURL: "https://lemmy.test/post/42",
+	}); err != nil {
+		t.Fatalf("finalize posted image post: %v", err)
+	}
+	for _, expected := range []struct {
+		id    int64
+		data  string
+		title bool
+	}{{title.ID, "title", true}, {body.ID, "body", false}} {
+		image, err := images.GetImage(ctx, postID, expected.id, expected.title)
+		if err != nil || string(image.Data) != expected.data {
+			t.Fatalf("History image %d = %q, %v", expected.id, image.Data, err)
+		}
 	}
 }
 

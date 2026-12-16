@@ -255,6 +255,28 @@ func loadClaimedImageMetadata(ctx context.Context, tx pgx.Tx, post *scheduledpos
 	return rows.Err()
 }
 
+// GetClaimedImage reads image bytes only while the post is frozen in posting.
+func (p *Publisher) GetClaimedImage(ctx context.Context, postID, imageID int64) (scheduledposts.Image, error) {
+	if err := p.lock(ctx); err != nil {
+		return scheduledposts.Image{}, err
+	}
+	defer p.unlock()
+
+	var image scheduledposts.Image
+	err := p.conn.QueryRow(ctx, `SELECT i.id, i.content_type, i.created_at, i.data
+		FROM post_images i JOIN scheduled_posts p ON p.id = i.scheduled_post_id
+		WHERE p.id = $1 AND p.status = 'posting' AND i.id = $2`, postID, imageID).
+		Scan(&image.ID, &image.ContentType, &image.CreatedAt, &image.Data)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return scheduledposts.Image{}, scheduledposts.ErrImageNotFound
+	}
+	if err != nil {
+		return scheduledposts.Image{}, fmt.Errorf("db: load claimed image: %w", err)
+	}
+	image.CreatedAt = image.CreatedAt.UTC()
+	return image, nil
+}
+
 // FinalizeAttempt closes only the matching open attempt while the post is
 // still posting. A lost or stale result can never overwrite startup recovery.
 func (p *Publisher) FinalizeAttempt(ctx context.Context, result scheduledposts.FinalizeAttempt) error {

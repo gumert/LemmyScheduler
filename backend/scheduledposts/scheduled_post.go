@@ -148,6 +148,7 @@ type Overdue struct {
 // these operations through the process's publisher-ownership session.
 type SchedulerStore interface {
 	ClaimDue(context.Context, time.Time) (ClaimedPost, bool, error)
+	GetClaimedImage(context.Context, int64, int64) (Image, error)
 	FinalizeAttempt(context.Context, FinalizeAttempt) error
 }
 

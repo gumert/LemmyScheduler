@@ -53,6 +53,9 @@ type fakePublisher struct {
 func (p fakePublisher) ClaimDue(context.Context, time.Time) (scheduledposts.ClaimedPost, bool, error) {
 	return scheduledposts.ClaimedPost{}, false, nil
 }
+func (p fakePublisher) GetClaimedImage(context.Context, int64, int64) (scheduledposts.Image, error) {
+	return scheduledposts.Image{}, scheduledposts.ErrImageNotFound
+}
 func (p fakePublisher) FinalizeAttempt(context.Context, scheduledposts.FinalizeAttempt) error {
 	return nil
 }

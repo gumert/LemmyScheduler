@@ -26,6 +26,10 @@ var (
 	ErrInvalidResponse = errors.New("the instance returned an unexpected response")
 	// ErrCommunityNotFound means the instance does not know the community.
 	ErrCommunityNotFound = errors.New("community not found")
+	// ErrImageTooLarge means the instance rejected an image for exceeding its upload limit.
+	ErrImageTooLarge = errors.New("image exceeds the instance upload limit")
+	// ErrImageUploadRejected means the instance refused an image upload for a known upload error.
+	ErrImageUploadRejected = errors.New("the instance rejected the image upload")
 	// ErrNotImplemented marks endpoints that are not implemented yet.
 	ErrNotImplemented = errors.New("not implemented")
 )

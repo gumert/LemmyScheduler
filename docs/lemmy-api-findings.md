@@ -70,7 +70,31 @@ token, so a repeated request would create a second post: the client never retrie
 search could hint that a `needs_review` post "probably already posted", but nothing resolves that
 automatically.
 
-`POST /image` behavior is still to be recorded; image upload to Lemmy is not implemented yet.
+## Image upload
+
+The upload contracts differ by API version; do not construct the v3 URL by appending an API-version
+prefix:
+
+| Version | Request | Success response | Returned image URL |
+|---|---|---|---|
+| v3 (0.19) | `POST /pictrs/image`, multipart file field `images[]` | Pictrs `{"files":[{"file":"...","delete_token":"..."}],"msg":"ok"}` | `{instance}/pictrs/image/{file}` |
+| v4 (1.0+) | Authenticated `POST /api/v4/image`, multipart file field `image` | `{"image_url":"...","filename":"..."}` | Use `image_url` |
+
+The v3 endpoint and response are documented in the [Lemmy API image docs](https://join-lemmy.org/docs/contributors/04-api.html).
+The v4 route, bearer authentication, single-file field, response, and image URL construction are
+confirmed in Lemmy's [API routes](https://github.com/LemmyNet/lemmy/blob/main/crates/api/routes/src/lib.rs),
+[upload handler](https://github.com/LemmyNet/lemmy/blob/main/crates/routes/src/images/upload.rs),
+and [API client types](https://github.com/LemmyNet/lemmy-js-client/blob/main/src/types/UploadImageResponse.ts).
+These shapes are source-confirmed but have not been exercised against a real instance.
+
+The legacy Pictrs response contains a deletion token; the client deliberately ignores it. Returned
+v4 image URLs must be absolute HTTP(S) URLs on the configured instance. Each upload is one request;
+upload failures stop publication before `CreatePost`, while a later failed/ambiguous post call keeps
+the existing no-duplicate safeguards. HTTP 413 and responses that explicitly indicate a size limit
+are reported as an oversized image. Other recognized Pictrs upload rejections report that the
+instance refused the image and may enforce a smaller size limit or disable uploads. The instance's
+effective byte limit is not reliably discoverable from the API, so this behavior depends on its
+upload response.
 
 ## Native scheduling
 
