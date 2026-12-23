@@ -1,5 +1,5 @@
-ARG GO_IMAGE=golang:1.26.10-alpine3.22
-ARG NODE_IMAGE=node:22.23.4-alpine3.22
+ARG GO_IMAGE=golang:1.26.12-alpine3.25
+ARG NODE_IMAGE=node:22.24.0-alpine3.25
 
 FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS backend-build
 WORKDIR /src
@@ -13,7 +13,7 @@ ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w" -o /out/lemmy-scheduler ./cmd/server
 
-FROM --platform=$TARGETPLATFORM alpine:3.22 AS backend
+FROM --platform=$TARGETPLATFORM alpine:3.25 AS backend
 RUN apk add --no-cache ca-certificates tzdata wget \
     && addgroup -S -g 10001 app \
     && adduser -S -D -H -u 10001 -G app app
