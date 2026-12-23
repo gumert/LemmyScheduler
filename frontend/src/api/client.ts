@@ -5,9 +5,9 @@ import { describeImageStatus } from "../errors";
 import { LemmyAccountService } from "../gen/lemmyscheduler/v1/lemmy_account_pb";
 import { ScheduledPostService } from "../gen/lemmyscheduler/v1/scheduled_post_pb";
 
-// NEXT_PUBLIC_* values are inlined at build time, so a production build needs
-// this set when `next build` runs. The default matches the local backend.
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+// Browser requests go through the same-origin Next.js proxy. Its backend URL
+// is configured at runtime, so the same frontend image works in each environment.
+const API_URL = "/api";
 
 // This is the only module that builds API URLs. Components import the typed
 // clients below and never construct URLs themselves.

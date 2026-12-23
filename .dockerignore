@@ -1,0 +1,12 @@
+.git
+.direnv
+**/node_modules
+**/.next
+**/out
+**/*.tsbuildinfo
+target
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example

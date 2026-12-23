@@ -20,3 +20,56 @@ jobs:
 
       - name: Audit frontend dependencies
         run: nix develop --command just audit
+
+  build-images:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build ARM64 backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          target: backend
+          tags: lemmyscheduler-backend:ci
+          outputs: type=docker,dest=/tmp/backend.tar
+          cache-from: type=gha,scope=backend-arm64
+          cache-to: type=gha,mode=max,scope=backend-arm64
+
+      - name: Build ARM64 frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          target: frontend
+          tags: lemmyscheduler-frontend:ci
+          outputs: type=docker,dest=/tmp/frontend.tar
+          cache-from: type=gha,scope=frontend-arm64
+          cache-to: type=gha,mode=max,scope=frontend-arm64
+
+      - name: Assemble deployable image archive
+        run: |
+          set -euo pipefail
+          docker load --input /tmp/backend.tar
+          docker load --input /tmp/frontend.tar
+          docker pull --platform linux/arm64 postgres:17-alpine
+          docker save --platform linux/arm64 lemmyscheduler-backend:ci lemmyscheduler-frontend:ci postgres:17-alpine \
+            | gzip -1 > lemmyscheduler-images.tar.gz
+          test -s lemmyscheduler-images.tar.gz
+
+      - name: Upload images for manual NAS deployment
+        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lemmyscheduler-images-${{ github.sha }}
+          path: lemmyscheduler-images.tar.gz
+          if-no-files-found: error
+          retention-days: 30

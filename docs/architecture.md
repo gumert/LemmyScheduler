@@ -106,7 +106,7 @@ The API is declared in protobuf under `proto/` and served with Connect-RPC. Gene
 ## Frontend
 
 - Plain CSS in `frontend/app/globals.css`; no UI kit or CSS framework.
-- `frontend/src/api/client.ts` is the only module that builds API URLs.
+- `frontend/src/api/client.ts` is the only module that builds API URLs. The browser uses the same-origin `/api` path; `frontend/app/api/[...path]/route.ts` forwards API and image requests to the server-side `BACKEND_URL` at runtime.
 - Logic lives in pure helpers under `frontend/src/` and is tested with Vitest (`just frontend-test`). Components are thin and not unit tested.
 - Times are shown in the user's local zone with the zone name; UTC is sent to the API.
 - Next.js generates `frontend/AGENTS.md` when the dev server runs. It is disabled with `agentRules: false` in `next.config.ts`, so AGENTS.md at the root stays the single source of agent guidance.
