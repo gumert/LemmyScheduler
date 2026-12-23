@@ -71,13 +71,13 @@ local_resource(
 # crash loop. Next.js handles source changes itself (HMR), so only the
 # dependency manifests are watched; a change re-installs and restarts.
 # The install command lives in the justfile so there is one definition of it.
-# NEXT_PUBLIC_API_URL points the browser at the backend; it must match the
-# backend's port.
+# The Next.js proxy reaches the backend from the frontend server. The browser
+# uses the same-origin /api path in both development and production.
 local_resource(
     'frontend',
     cmd='just frontend-install',
     serve_cmd='pnpm --dir frontend dev --port %d' % FRONTEND_PORT,
-    serve_env={'NEXT_PUBLIC_API_URL': 'http://localhost:%d' % BACKEND_PORT},
+    serve_env={'BACKEND_URL': 'http://localhost:%d' % BACKEND_PORT},
     deps=['frontend/package.json', 'frontend/pnpm-lock.yaml'],
     links=[link('http://localhost:%d' % FRONTEND_PORT, 'Frontend')],
     readiness_probe=probe(

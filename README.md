@@ -9,6 +9,7 @@ LemmyScheduler is a locally hosted application for preparing content and publish
 - `Tiltfile`: local orchestration for the two services.
 - `flake.nix`: reproducible Nix development shell.
 - Deployment target: a container running on a Synology NAS.
+- [docs/deployment.md](docs/deployment.md): manual deployment to the Synology DS418.
 
 ## Getting started
 
@@ -22,6 +23,8 @@ tilt up
 `direnv allow` loads the project's Nix dev shell automatically (see [.envrc](.envrc)). Without direnv, run `nix develop` manually instead before using `tilt`, `just`, `go`, or `pnpm`.
 
 `tilt up` starts PostgreSQL, the backend and the frontend, and opens a local web UI you can use to reach them.
+
+For the first manual deployment to the Synology DS418, see [docs/deployment.md](docs/deployment.md).
 
 ## Local database
 
@@ -74,19 +77,20 @@ generation works offline. Do not hand-edit generated files.
 | --- | --- | --- | --- |
 | `LISTEN_ADDR` | backend | `:8080` | Address the backend listens on. |
 | `DATABASE_URL` | backend | none (required) | `postgres://` URL of the database. The backend exits at startup if it is unset, then applies any pending migrations before it listens. A deployed URL should use `sslmode=require` or stricter. |
-| `CORS_ALLOWED_ORIGIN` | backend | `http://localhost:3000` | The single browser origin allowed to call the API. Only an exact match is echoed back (never `*`), and preflights from other origins get a 403. CORS only controls what browsers expose; it is not authentication. |
+| `CORS_ALLOWED_ORIGIN` | backend | `http://localhost:3000` | The single browser origin allowed for direct cross-origin API calls. Only an exact match is echoed back (never `*`), and preflights from other origins get a 403. The same-origin frontend proxy does not rely on CORS; CORS is not authentication. |
 | `POSTING_WINDOW_START` | backend | `00:00` | Start of the daily window in which posts are published, as `HH:MM` wall-clock time in `POSTING_WINDOW_TZ`. The window may wrap past midnight. |
 | `POSTING_WINDOW_END` | backend | `24:00` | End of the daily window (`HH:MM`, or `24:00`). The default `00:00`-`24:00` is unrestricted. If a post's window passes without it being published, the whole schedule shifts by whole days instead of posting the backlog. |
 | `POSTING_WINDOW_TZ` | backend | `UTC` | IANA zone name (for example `Europe/Paris`) the window is expressed in. The server's local zone is never used. |
 | `SCHEDULER_DRY_RUN` | backend | `false` | When `true`, the scheduler logs what it would do each tick but writes nothing and never calls Lemmy. |
-| `NEXT_PUBLIC_API_URL` | frontend | `http://localhost:8080` | Base URL of the backend, read only in `frontend/src/api/client.ts`. |
+| `BACKEND_URL` | frontend server | none (required) | HTTP(S) origin of the backend used by the same-origin `/api` proxy. Set to `http://localhost:8080` by Tilt and `http://backend:8080` by Compose. It is read at runtime and is not exposed to the browser. |
 
-`NEXT_PUBLIC_API_URL` is inlined at build time, so a production build needs it
-set when `next build` runs; changing it afterwards has no effect.
+The browser sends API and image requests to the frontend's same-origin `/api`
+path. A Next.js Route Handler forwards them to `BACKEND_URL` at request time, so
+the same frontend image can run in different environments without a
+build-time backend URL.
 
-`tilt up` sets `LISTEN_ADDR`, `DATABASE_URL`, `CORS_ALLOWED_ORIGIN` and `NEXT_PUBLIC_API_URL` explicitly and leaves the scheduler settings at their defaults. If CORS becomes a problem, the planned
-fallback is a Next `rewrites()` proxy: point the client base URL at `/api` so
-the browser only talks to the frontend's origin.
+`tilt up` sets `LISTEN_ADDR`, `DATABASE_URL`, `CORS_ALLOWED_ORIGIN` and
+`BACKEND_URL` explicitly and leaves the scheduler settings at their defaults.
 
 ## Scheduled-post images
 

@@ -53,7 +53,7 @@ Deliberate non-goals, so nobody adds them speculatively: recurring posts, multip
 
 Add Lemmy API endpoints only when a handoff needs them. Implementation notes for the client, account storage and images are in [docs/architecture.md](docs/architecture.md); API findings are in [docs/lemmy-api-findings.md](docs/lemmy-api-findings.md). Uploaded images go to Lemmy only immediately before posting, never at draft time.
 
-Production deployment (the NAS container) is a planned, separate piece of work; do not couple earlier changes to it.
+The NAS container deployment is a separately scoped piece of work; do not couple earlier changes to it.
 
 The API is declared in protobuf under `proto/`. Generated code is committed and produced by `just generate`; `just generate-check` fails on drift. Never hand-edit generated files.
 
@@ -82,6 +82,7 @@ Read these when your task touches the area; they hold implementation details tha
 - [docs/testing.md](docs/testing.md): fakes, real-Postgres tests, `just tilt-check`, and the `// SAFETY TEST:` convention.
 - [docs/lemmy-api-findings.md](docs/lemmy-api-findings.md): observed Lemmy v3 and v4 API behavior.
 - [docs/pre-commit-runbook.md](docs/pre-commit-runbook.md): the pre-commit hooks and why they exist.
+- [docs/deployment.md](docs/deployment.md): first manual deployment of the app to a Synology DS418.
 
 ### Writing docs
 
