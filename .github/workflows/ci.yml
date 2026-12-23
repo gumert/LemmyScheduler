@@ -57,11 +57,13 @@ jobs:
 
       - name: Assemble deployable image archive
         run: |
+          set -euo pipefail
           docker load --input /tmp/backend.tar
           docker load --input /tmp/frontend.tar
           docker pull --platform linux/arm64 postgres:17-alpine
-          docker save lemmyscheduler-backend:ci lemmyscheduler-frontend:ci postgres:17-alpine \
+          docker save --platform linux/arm64 lemmyscheduler-backend:ci lemmyscheduler-frontend:ci postgres:17-alpine \
             | gzip -1 > lemmyscheduler-images.tar.gz
+          test -s lemmyscheduler-images.tar.gz
 
       - name: Upload images for manual NAS deployment
         if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
